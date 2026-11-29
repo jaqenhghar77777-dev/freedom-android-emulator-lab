@@ -91,6 +91,6 @@ test_workspace_swap (__main__.Mission.test_workspace_swap) ... ok
 test_wrong_private_mode (__main__.Mission.test_wrong_private_mode) ... ok
 
 ----------------------------------------------------------------------
-Ran 91 tests in 3.914s
+Ran 91 tests in 3.808s
 
 OK

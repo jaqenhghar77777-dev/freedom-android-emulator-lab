@@ -159,6 +159,61 @@ def schedule():
                    "--network","any","--battery-not-low","true","--persisted","true"],text=True,timeout=20)
     fs.need("response 1" in result and "Pending Job 31741: "+launcher in result,"unverified_registration")
 
+def reviewable(base,tid):
+    if not fs.exists(base,tid):
+        return True
+    try:
+        with fs.private_dir(base,tid) as job:
+            if set(fs.names(job))!={"work","task.json"}:return False
+            w.scope(job,tid,"live-bridge")
+            return True
+    except (OSError,fs.Stop,ValueError,KeyError,TypeError):
+        return False
+
+def prepare_review(base,tid,raw):
+    if not fs.exists(base,tid):
+        w.seed(base,tid,raw)
+    fs.need(reviewable(base,tid),"mission_already_used_or_incomplete")
+    with fs.private_dir(base,tid) as job:
+        fs.need(fs.read_file(job,"task.json",4096)==raw,"prior_request_conflict")
+
+def dispatch(args,base,b,gh,*,mode):
+    fs.need(mode in ("live-bridge","bridge-fixture"),"invalid_adapter_mode")
+    if len(args)==3 and args[0]=="submit-adjust":
+        print(submit(args[1],args[2],b,gh));return
+    if args==["review-next"]:
+        pending=[t for t in b.list_task_ids(gh) if w.ID.fullmatch(t) and reviewable(base,t)]
+        for t in pending:
+            try:
+                raw,_=b.task_by_id(t,gh);w.registered(t,raw)
+                if fs.exists(base,t):
+                    with fs.private_dir(base,t) as j:
+                        if fs.read_file(j,"task.json",4096)!=raw:continue
+            except (fs.Stop,b.Stop,KeyError,TypeError,ValueError): continue
+            args=["approve",t];break
+        else:
+            print("No pending registered repair goals");return
+    if args==["pending"]:
+        print("\n".join(t for t in b.list_task_ids(gh) if w.ID.fullmatch(t) and reviewable(base,t)));return
+    if args==["schedule"]:
+        fcntl.flock(base,fcntl.LOCK_EX|fcntl.LOCK_NB);schedule();return
+    if len(args)==2 and args[0]=="approve":
+        tid=args[1];w.envelope(tid);raw,task=b.task_by_id(tid,gh)
+        fs.need(task==w.registered(tid,raw),"unsupported_goal")
+        fcntl.flock(base,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        prepare_review(base,tid,raw)
+        with fs.locked(base,tid) as j: w.approve(j,tid,mode)
+        return
+    fs.need(args==["once"],"expected_pending_approve_once_schedule")
+    for tid in sorted(fs.names(base)):
+        if not w.ID.fullmatch(tid): continue
+        try:
+            with fs.locked(base,tid) as j:
+                if not fs.exists(j,"grant") or fs.exists(j,"delivered"):continue
+                tick(j,tid,b,gh,evidence_mode=mode)
+        except (fs.Stop,b.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
+            print(tid,"paused")
+
 def main(args):
     fs.need(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode,"start_isolated")
     os.umask(0o077)
@@ -170,37 +225,7 @@ def main(args):
         fs.need(profile==dict(build=w.build(),abi=os.uname().machine,domain=domain,policy=w.POLICY,approved=True),
                 "matching_local_commissioning_attestation_required")
         b=pinned_bridge();gh=token(b.GH_KEY,"github_pat_")
-        if len(args)==3 and args[0]=="submit-adjust":
-            print(submit(args[1],args[2],b,gh));return
-        if args==["review-next"]:
-            pending=[t for t in b.list_task_ids(gh) if w.ID.fullmatch(t) and not fs.exists(base,t)]
-            for t in pending:
-                try:
-                    raw,_=b.task_by_id(t,gh);w.registered(t,raw)
-                except (fs.Stop,b.Stop,KeyError,TypeError,ValueError): continue
-                args=["approve",t];break
-            else:
-                print("No pending registered repair goals");return
-        if args==["pending"]:
-            print("\n".join(t for t in b.list_task_ids(gh) if w.ID.fullmatch(t) and not fs.exists(base,t)));return
-        if args==["schedule"]:
-            fcntl.flock(base,fcntl.LOCK_EX|fcntl.LOCK_NB);schedule();return
-        if len(args)==2 and args[0]=="approve":
-            tid=args[1];w.envelope(tid);raw,task=b.task_by_id(tid,gh)
-            fs.need(task==w.registered(tid,raw),"unsupported_goal")
-            fcntl.flock(base,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            w.seed(base,tid,raw)
-            with fs.locked(base,tid) as j: w.approve(j,tid,"live-bridge")
-            return
-        fs.need(args==["once"],"expected_pending_approve_once_schedule")
-        for tid in sorted(fs.names(base)):
-            if not w.ID.fullmatch(tid): continue
-            try:
-                with fs.locked(base,tid) as j:
-                    if not fs.exists(j,"grant") or fs.exists(j,"delivered"):continue
-                    tick(j,tid,b,gh)
-            except (fs.Stop,b.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
-                print(tid,"paused")
+        return dispatch(args,base,b,gh,mode="live-bridge")
 if __name__=="__main__":
     try: main(sys.argv[1:])
     except (fs.Stop,OSError,ValueError,KeyError,EOFError): sys.exit("FREEDOM stopped; no new authority")

@@ -1,0 +1,15 @@
+test_archive_path_and_manifest_attacks (__main__.Publisher.test_archive_path_and_manifest_attacks) ... ok
+test_conflicting_existing_branch_untouched (__main__.Publisher.test_conflicting_existing_branch_untouched) ... ok
+test_filtered_run_url (__main__.Publisher.test_filtered_run_url) ... ok
+test_full_publication_and_repeated_readonly (__main__.Publisher.test_full_publication_and_repeated_readonly) ... ok
+test_http_status_not_error_text (__main__.Publisher.test_http_status_not_error_text) ... ok
+test_lost_ack_reconciled_without_second_post (__main__.Publisher.test_lost_ack_reconciled_without_second_post) ... ok
+test_missing_base_files_caught_before_ref (__main__.Publisher.test_missing_base_files_caught_before_ref) ... ok
+test_moved_source_branch_never_modified (__main__.Publisher.test_moved_source_branch_never_modified) ... ok
+test_private_repo_never_modified (__main__.Publisher.test_private_repo_never_modified) ... ok
+test_unconfirmed_ref_never_claims_success (__main__.Publisher.test_unconfirmed_ref_never_claims_success) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.482s
+
+OK

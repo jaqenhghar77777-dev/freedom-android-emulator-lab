@@ -16,10 +16,20 @@ import checker
 MODEL="nvidia/nemotron-3.5-lightning:free"
 POLICY="synthetic-adjust-postfix-v1"
 ID=re.compile(r"freedom-v10-c-[a-z0-9]{8,24}",re.ASCII)
-PROMPT=("Repair synthetic adjusted(x,d,cap); currently returns x. Return x+d clipped to [0,cap]. Domain: x,d=-4..4; cap=0..4. "
-        "Observed examples (x,d,cap): (2,1,5) returned 2, expected 3; (1,-4,5) returned 1, expected 0. "
-        "Reply only with a JSON array (1-31 postfix tokens). Push x,d,cap,zero. "
-        "Binary add,sub,min,max pop right and left in that order. End with one value. No text or tools.")
+def repair_prompt(failures):
+    fs.need(len(failures)>=2,"missing_counterexamples")
+    def describe(row):
+        x,d,cap=row["args"]
+        return f'({x},{d},{cap}) returned {row["observed"]}, expected {row["expected"]}'
+    examples="; ".join(describe(row) for row in failures[:2])
+    return ("Repair synthetic adjusted(x,d,cap); currently returns x. Return x+d clipped to [0,cap]. Domain: x,d=-4..4; cap=0..4. "
+            f"Observed examples (x,d,cap): {examples}. "
+            "Reply only with a JSON array (1-31 postfix tokens). Push x,d,cap,zero. "
+            "Binary add,sub,min,max pop right and left in that order. End with one value. No text or tools.")
+
+# The protected oracle and the registered preimage also specify what this investigation must find.
+EXPECTED_FAILURES=[dict(args=[x,d,c],observed=x,expected=e) for x,d,c,e in checker.EXAMPLES if x!=e]
+PROMPT=repair_prompt(EXPECTED_FAILURES)
 WIN=dict(supplied=5,supplied_total=5,exhaustive=405,exhaustive_total=405,checker_exit_code=0)
 BASELINE=dict(WIN,supplied=2,exhaustive=55)
 LIFE=3600
@@ -50,14 +60,19 @@ def build():
         values[name]=fs.sha(path.read_bytes())
     return fs.sha(fs.wire(values))
 
-def verify(actual):
+def checker_result(actual,diagnose=False):
     fs.need(len(actual)<=480,"checker_input")
-    p=subprocess.run([sys.executable,"-I","-S","-B",str(KIT/"checker.py")],
+    args=[sys.executable,"-I","-S","-B",str(KIT/"checker.py")]
+    if diagnose: args.append("diagnose")
+    p=subprocess.run(args,
                      cwd="/",env={"LC_ALL":"C"},input=actual,capture_output=True,close_fds=True,timeout=6)
     fs.need(p.returncode==0 and len(p.stdout)<=512,"independent_checker_rejected")
     result=fs.decode(p.stdout)
     result["checker_exit_code"]=p.returncode
     return result
+
+def verify(actual):
+    return checker_result(actual)
 
 def snapshot(job,work):
     name=os.stat("work",dir_fd=job,follow_symlinks=False)
@@ -93,19 +108,26 @@ def scope(job,tid,mode):
 def approve(job,tid,mode,ask=input):
     fs.need(not fs.exists(job,"grant") and not fs.exists(job,"claim"),"id_already_used")
     shown=scope(job,tid,mode)
-    fs.need(verify(checker.BASE)==BASELINE,"baseline_probe_changed")
     if mode!="offline-fixture":
         fs.need(sys.stdin.isatty() and sys.stdout.isatty(),"local_tty_required")
+    with fs.private_dir(job,"work") as work:
+        actual,ids=snapshot(job,work)
+    fs.need(ids==shown["objects"] and fs.sha(actual)==shown["source_sha256"],"changed_before_investigation")
+    diagnosis=checker_result(actual,diagnose=True)
+    fs.need(diagnosis==dict(BASELINE,failures=EXPECTED_FAILURES) and
+            repair_prompt(diagnosis["failures"])==registered(tid,fs.read_file(job,"task.json",4096))["prompt"],
+            "investigation_does_not_match_registered_task")
     print(fs.wire({"scope":shown,"goal":PROMPT,"before":checker.BASE.decode(),"protected_examples":checker.EXAMPLES,
-                   "baseline":BASELINE,"report_path":"outbox/"+tid+".json"}).decode().rstrip())
+                   "investigation":diagnosis,"report_path":"outbox/"+tid+".json"}).decode().rstrip())
     fs.need(ask("Type APPROVE "+tid+": ")=="APPROVE "+tid,"declined")
     fs.need(scope(job,tid,mode)==shown,"changed_during_approval")
-    fs.atomic_new(job,"grant",fs.wire({"scope":shown,"issued":int(time.time())}))
+    fs.atomic_new(job,"grant",fs.wire({"scope":shown,"investigation":diagnosis,"issued":int(time.time())}))
 
 def load_grant(job,tid):
     raw=fs.read_file(job,"grant")
     g=fs.decode(raw);s=g["scope"]
-    fs.need(ID.fullmatch(tid) and s["id"]==tid and s["policy"]==POLICY and
+    fs.need(g.get("investigation")==dict(BASELINE,failures=EXPECTED_FAILURES) and
+            ID.fullmatch(tid) and s["id"]==tid and s["policy"]==POLICY and
             s["mode"] in ("offline-fixture","bridge-fixture","live-bridge") and s["job"]==fs.identity(os.fstat(job)) and
             s["build_sha256"]==build() and type(g["issued"]) is int and s["edit"]=="work/adjust.py"
             and s["maximum_edits"]==1 and s["model"]==MODEL and
@@ -125,6 +147,7 @@ def sealed(job,tid):
     gb,g=load_grant(job,tid)
     fs.need(set(env)=={"report","report_sha256"} and raw==fs.wire(env) and
             env["report_sha256"]==fs.sha(fs.wire(report)) and report["id"]==tid and
+            report.get("investigation_sha256")==fs.sha(fs.wire(g["investigation"])) and
             report["grant_sha256"]==fs.sha(gb) and report["task_sha256"]==g["scope"]["task_sha256"]
             and report["mode"]==g["scope"]["mode"] and report["status"] in
             ("PASS","FAIL","ABSTAIN","OUTCOME_UNKNOWN"),"bad_seal")
@@ -140,19 +163,25 @@ def sealed(job,tid):
 def finish(job,tid,gb,g,status,reason,**extra):
     report=dict(id=tid,policy=POLICY,goal_label=g["scope"]["goal_label"],status=status,reason=reason,mode=g["scope"]["mode"],
                 grant_sha256=fs.sha(gb),task_sha256=g["scope"]["task_sha256"],
+                investigation_sha256=fs.sha(fs.wire(g["investigation"])),
                 before_sha256=fs.sha(checker.BASE),protected_sha256=fs.sha(checker.VECTORS),**extra)
     fs.atomic_new(job,"sealed.json",fs.wire({"report":report,"report_sha256":fs.sha(fs.wire(report))}))
     return sealed(job,tid)
 
 def receipt(job,tid,s):
-    raw=fs.read_file(job,"answer.json",8192);r=fs.decode(raw)
-    fs.need(r["task_id"]==tid and r["source_sha256"]==s["task_sha256"] and
-            r["schema_version"]==1 and r["kind"]=="bounded_ai_answer_v1" and
+    raw=fs.read_file(job,"answer.json",8192)
+    return raw,check_receipt(raw,tid,s["task_sha256"])
+
+def check_receipt(raw,tid,task_sha256):
+    fs.need(len(raw)<=8192,"oversized_model_receipt")
+    r=fs.decode(raw)
+    fs.need(type(r) is dict and r["task_id"]==tid and r["source_sha256"]==task_sha256 and
+            type(r["schema_version"]) is int and r["schema_version"]==1 and r["kind"]=="bounded_ai_answer_v1" and
             r["worker"]=="freedom-v10-termux-tool-free" and r["remote_shell"] is False and
             r["project_access"] is False and r.get("ai_attempted") is True,"wrong_model_receipt")
     if r["status"]=="answered_unverified":
         fs.need(r.get("diagnostics",{}).get("finish_reason")=="stop","incomplete_answer")
-    return raw,r
+    return r
 
 def run(job,tid,checkpoint=lambda point:None):
     if fs.exists(job,"sealed.json"): return sealed(job,tid)

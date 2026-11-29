@@ -1,0 +1,15 @@
+{
+  "target": "jaqenhghar77777-dev/freedom-android-emulator-lab",
+  "visibility": "public",
+  "base_branch": "refs/heads/freedom-finish-line-lab",
+  "base_commit": "d61113bf0d454613b9f671f398880707439abba1",
+  "base_tree": "3b57421d16187c8f5d403e0d1d3cd78b7d8b44c7",
+  "tree_entries": 54,
+  "tree_truncated": false,
+  "expected_branch": "freedom-native-app-v2",
+  "v2_ref_observed": "404",
+  "v2_workflow_runs_observed": 0,
+  "source_blob_write_http": 403,
+  "write_message": "Resource not accessible by integration",
+  "owner_cli_publication": "pending"
+}

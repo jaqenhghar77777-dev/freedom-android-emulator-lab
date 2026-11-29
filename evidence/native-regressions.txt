@@ -1,0 +1,32 @@
+test_denied_root_listing_and_search_only_ancestor (__main__.Anchor.test_denied_root_listing_and_search_only_ancestor) ... ok
+test_ignores_home_environment (__main__.Anchor.test_ignores_home_environment) ... ok
+test_named_anchor_replaced (__main__.Anchor.test_named_anchor_replaced) ... ok
+test_no_outside_or_prefix_confusion (__main__.Anchor.test_no_outside_or_prefix_confusion) ... ok
+test_private_target_mandatory (__main__.Anchor.test_private_target_mandatory) ... ok
+test_refuses_writable_ancestor (__main__.Anchor.test_refuses_writable_ancestor) ... ok
+test_symlink_anchor (__main__.Anchor.test_symlink_anchor) ... ok
+test_symlink_intermediate (__main__.Anchor.test_symlink_intermediate) ... ok
+test_actual_diagnosis_matches_prompt (__main__.Mission.test_actual_diagnosis_matches_prompt) ... ok
+test_altered_investigation_fails_closed (__main__.Mission.test_altered_investigation_fails_closed) ... ok
+test_corrupt_unapproved_mission_leaves_review_queue (__main__.Mission.test_corrupt_unapproved_mission_leaves_review_queue) ... ok
+test_counterexample_drift_refused_before_confirmation (__main__.Mission.test_counterexample_drift_refused_before_confirmation) ... ok
+test_decline_then_review_without_reseeding (__main__.Mission.test_decline_then_review_without_reseeding) ... ok
+test_grant_carries_observation_to_report (__main__.Mission.test_grant_carries_observation_to_report) ... ok
+test_incomplete_seed_stays_unusable (__main__.Mission.test_incomplete_seed_stays_unusable) ... ok
+test_receipt_verifier_fail_and_abstain (__main__.Mission.test_receipt_verifier_fail_and_abstain) ... ok
+test_receipt_verifier_no_edit_or_claim (__main__.Mission.test_receipt_verifier_no_edit_or_claim) ... ok
+test_receipt_verifier_rejects_bad_pins_and_alias (__main__.Mission.test_receipt_verifier_rejects_bad_pins_and_alias) ... ok
+test_receipt_verifier_wrong_task (__main__.Mission.test_receipt_verifier_wrong_task) ... ok
+test_reinitiated_review_different_task_rejected (__main__.Mission.test_reinitiated_review_different_task_rejected) ... ok
+test_used_id_never_again_reviewable (__main__.Mission.test_used_id_never_again_reviewable) ... ok
+test_collision_or_unknown_listing_preserves_existing_jobs (__main__.Schedule.test_collision_or_unknown_listing_preserves_existing_jobs) ... ok
+test_registers_fixed_battery_network_job_once (__main__.Schedule.test_registers_fixed_battery_network_job_once) ... ok
+test_same_job_never_reregistered (__main__.Schedule.test_same_job_never_reregistered) ... ok
+test_composes_without_installed_fixture_answer (__main__.Synthesis.test_composes_without_installed_fixture_answer) ... ok
+test_same_search_solves_different_goal (__main__.Synthesis.test_same_search_solves_different_goal) ... ok
+test_search_budget_and_inputs_are_bounded (__main__.Synthesis.test_search_budget_and_inputs_are_bounded) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.715s
+
+OK

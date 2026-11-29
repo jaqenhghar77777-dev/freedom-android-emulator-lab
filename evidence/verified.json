@@ -1,0 +1,82 @@
+{
+  "exported_case": {
+    "after": {
+      "checker_exit_code": 0,
+      "exhaustive": 405,
+      "exhaustive_total": 405,
+      "supplied": 5,
+      "supplied_total": 5
+    },
+    "before": {
+      "checker_exit_code": 0,
+      "exhaustive": 55,
+      "exhaustive_total": 405,
+      "supplied": 2,
+      "supplied_total": 5
+    },
+    "committed_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc",
+    "distinct_sample_outputs": 737,
+    "envelope_sha256": "d8876c9fb0af679ac686d9f3f0c765a6b3c91e2b2b08cd74e6ad5182e39608dc",
+    "only_mutated_file": [
+      "work/adjust.py"
+    ],
+    "result": "PASS",
+    "search_expressions": 1880,
+    "source_sha256": "8d6d701b3887914b164b6962a8ebe9be991368204808d0c379dca43e89e7684a"
+  },
+  "historical_regressions_rerun": 42,
+  "host_end_to_end": {
+    "approval": "one response through a real Linux PTY; automated test peer",
+    "commands": [
+      "submit-adjust",
+      "review-next",
+      "once",
+      "once",
+      "once"
+    ],
+    "github_transport": "fixture",
+    "inference_transport": "pinned Bridge plus local deterministic test double",
+    "log": "terminal.txt",
+    "outage_and_replay": true
+  },
+  "new_provider_calls": 0,
+  "open_gates": [
+    "v2 public CI run and independent Linux checker traces",
+    "native Android x86 legacy Stage B and dual-context acceptance",
+    "matching disposable ARM64 app-domain acceptance",
+    "real free Nemotron constrained-program receipt and approved phone-local edit",
+    "actual phone schedule, exact GitHub delivery and no duplicate edit"
+  ],
+  "phone_access_during_development": false,
+  "production_deployment": "HOLD",
+  "release_observer": {
+    "ready_ci_modes": [
+      "verify",
+      "diagnose"
+    ],
+    "reason": "unprivileged PTRACE_TRACEME returned EPERM",
+    "status": "blocked on local Linux"
+  },
+  "release_suite_total": 155,
+  "runtime": {
+    "architecture": "x86_64",
+    "build_sha256": "3f023410d749cde12b5bce9b427bca2e9377f8ac52e1f77e9cf715c55f7c60f0",
+    "platform": "linux",
+    "python": "3.12.14",
+    "uid": 1000
+  },
+  "tests": {
+    "harness-tests": 14,
+    "native-regressions": 27,
+    "native-tests": 91,
+    "publisher-tests": 10,
+    "release-tests": 13,
+    "upstream-host-tests": 42
+  },
+  "verified_parent_linux_trace": {
+    "run": 46120855724,
+    "trace_sha256": "b477f6dc1b24353c2a017699c3432078f49ad163580a1b3291598319c3df5155",
+    "unexpected_children": 0,
+    "zero_network_syscalls": true
+  }
+}

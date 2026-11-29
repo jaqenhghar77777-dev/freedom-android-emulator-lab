@@ -59,12 +59,16 @@ def approved_module(code):
     if visit(tree) != expression: raise ValueError("noncanonical_source")
     return compile(code,"<synthetic-adjust>","exec")
 
-def verify(code):
+def verify(code, *, diagnose=False):
     compiled = approved_module(code)
     globals_ = {"__builtins__":{}, "min":min, "max":max}
     exec(compiled,globals_)
     fn = globals_["adjusted"]
-    examples = sum(fn(x,d,c)==e for x,d,c,e in EXAMPLES)
+    failures=[]
+    for x,d,c,expected in EXAMPLES:
+        observed=fn(x,d,c)
+        if observed!=expected:
+            failures.append({"args":[x,d,c],"observed":observed,"expected":expected})
     passed=0
     for x in range(-4,5):
         for d in range(-4,5):
@@ -72,7 +76,10 @@ def verify(code):
                 total=x+d
                 expected=0 if total<0 else cap if total>cap else total
                 passed += fn(x,d,cap)==expected
-    return {"supplied":examples,"supplied_total":5,"exhaustive":passed,"exhaustive_total":405}
+    result={"supplied":len(EXAMPLES)-len(failures),"supplied_total":5,"exhaustive":passed,"exhaustive_total":405}
+    if diagnose:
+        result["failures"]=failures
+    return result
 
 def clean():
     if (not (sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode)
@@ -88,6 +95,8 @@ def clean():
 
 def main():
     clean()
+    if sys.argv[1:] not in ([],["diagnose"]):
+        raise ValueError("checker_mode")
     raw=sys.stdin.buffer.read(481)
     if len(raw)>480: raise ValueError("size")
     def stop_io(event,args):
@@ -95,7 +104,7 @@ def main():
             "subprocess.Popen","os.exec","os.fork","os.forkpty","os.system","os.spawn","os.posix_spawn"):
             raise ValueError("unexpected_runtime_io")
     sys.addaudithook(stop_io)
-    print(json.dumps(verify(raw),separators=(",",":")))
+    print(json.dumps(verify(raw,diagnose=sys.argv[1:]==["diagnose"]),separators=(",",":")))
 
 if __name__=="__main__":
     try: main()

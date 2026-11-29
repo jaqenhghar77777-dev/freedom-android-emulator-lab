@@ -19,7 +19,8 @@ abi=$(adb shell getprop ro.product.cpu.abi | tr -d '\r')
 if [[ "$fingerprint" != *generic* && "$fingerprint" != *sdk_gphone* && "$fingerprint" != *emulator* ]]; then
   echo 'SAFE STOP: Android fingerprint not recognized as emulator'; exit 23
 fi
-[[ "$abi" == "x86_64" ]] || { echo "SAFE STOP: Unexpected ABI $abi"; exit 24; }
+[[ "$abi" == "x86_64" || "$abi" == "arm64-v8a" ]] || { echo "SAFE STOP: Unexpected emulator ABI $abi"; exit 24; }
+[[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || exit 24
 [[ "$(adb shell id -u | tr -d '\r')" != "0" ]] || { echo 'SAFE STOP: ADB unexpectedly root'; exit 25; }
 echo "EMULATOR VERIFIED: model=$model abi=$abi"
 

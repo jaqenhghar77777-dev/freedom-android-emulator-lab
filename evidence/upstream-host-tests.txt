@@ -42,7 +42,7 @@ test_verified_source_and_protected_cases (test_supervised_workflow.WorkflowTests
 test_wrong_choice_is_refused_before_edit (test_supervised_workflow.WorkflowTests.test_wrong_choice_is_refused_before_edit) ... ok
 
 ----------------------------------------------------------------------
-Ran 42 tests in 1.347s
+Ran 42 tests in 1.474s
 
 OK
 HANDOFF END TO END: 6/6 DISPOSABLE HOST ASSERTIONS PASS

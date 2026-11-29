@@ -1,8 +1,14 @@
 """Private single-writer file custody, adapted from the supplied v0.3 pilot."""
 
-import contextlib, fcntl, hashlib, json, os, secrets, stat
+import contextlib, fcntl, hashlib, json, os, secrets, stat, sys
+from pathlib import Path
 
 DIR=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+TERMUX_HOME=Path("/data/data/com.termux/files/home")
+
+def on_android():
+    return sys.platform == "android" or hasattr(sys,"getandroidapilevel") or sys.executable.startswith(
+        "/data/data/com.termux/files/usr/")
 
 READ=os.O_RDONLY|os.O_NONBLOCK|os.O_NOFOLLOW|os.O_CLOEXEC
 
@@ -102,18 +108,37 @@ def locked(parent, name):
 
 @contextlib.contextmanager
 def root(path):
-    need(os.getuid() != 0 and getattr(os,"geteuid",os.getuid)() != 0 and path.is_absolute() and ".." not in path.parts, "nonroot_absolute_root")
-    fd = os.open("/", DIR)
-    try:
-        for part in path.parts[1:]:
-            nxt = os.open(part, DIR, dir_fd=fd)
-            os.close(fd)
-            fd = nxt
-        s = os.fstat(fd)
-        need(s.st_uid == os.getuid() and stat.S_IMODE(s.st_mode) == 0o700, "private_root")
+    need(os.getuid()!=0 and getattr(os,"geteuid",os.getuid)()!=0 and path.is_absolute() and path.anchor=="/"
+         and ".." not in path.parts and "\x00" not in str(path),"nonroot_absolute_root")
+    android=on_android()
+    anchor=TERMUX_HOME if android else Path("/")
+    need(path.is_relative_to(anchor), "outside_termux_home")
+    parts=path.relative_to(anchor).parts
+    need(len(parts)<=32,"directory_depth")
+    # The Android package manager owns the fixed prefix. No caller or environment
+    # variable selects it. Every app-controlled component is opened without following links.
+    with contextlib.ExitStack() as stack:
+        chain=[]
+        def pin(name,parent=None):
+            fd=os.open(name,DIR,dir_fd=parent)
+            stack.callback(os.close,fd)
+            info=os.fstat(fd)
+            if android:
+                need(info.st_uid==os.getuid() and not info.st_mode & 0o022,"unsafe_app_ancestor")
+            chain.append((parent,name,identity(info)))
+            return fd
+        def check_names():
+            for parent,name,expected in chain:
+                info=os.stat(name,dir_fd=parent,follow_symlinks=False)
+                need(stat.S_ISDIR(info.st_mode) and identity(info)==expected,"rebound_directory")
+        fd=pin(anchor)
+        for part in parts:
+            fd=pin(part,fd)
+        info=os.fstat(fd)
+        need(info.st_uid==os.getuid() and stat.S_IMODE(info.st_mode)==0o700,"private_root")
+        check_names()
         yield fd
-    finally:
-        os.close(fd)
+        check_names()
 
 def names(directory):
     # A pinned private dirfd remains open for this operation on both paths.

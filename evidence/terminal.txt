@@ -1,1 +1,2 @@
-PASS real Linux PTY: complete scope visible, one confirmation, one durable grant, zero execution claims
+PASS real Linux PTY, registered goal submission, review-next, one confirmation, scheduled once, failed upload, recovery and duplicate tick
+{"exhaustive":405,"inference_calls":1,"proposer":"bounded_local_search","returned_sha256":"ab14d5b85570f245e222533533a6a3a442f72464cb3dc21b584019b9638c85be","status":"PASS","supplied":5,"transport":"fixture","unique_outbox_entries":1,"uploads_attempted":2}

@@ -16,9 +16,16 @@ import phone
 import worker as w
 
 REQUIRED_TESTS=91
+NATIVE_TESTS=27
+
+def boot_uuid(value):
+    import re
+    return isinstance(value,str) and bool(re.fullmatch(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",value))
 
 def tests_digest():
-    names=("test_finish.py","lab.py","commission.py","ci/bridge_v10_reference.py","ci/observe.py","ci/reboot_probe.py")
+    names=("test_finish.py","test_native.py","lab.py","prove_proposal.py","commission.py","ci/native_phase.py",
+           "ci/bridge_v10_reference.py","ci/observe.py","ci/reboot_probe.py")
     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in names}))
 
 def native_identity():
@@ -47,6 +54,7 @@ def capture():
     sys.path.insert(0,str(KIT/"ci"))
     import observe,reboot_probe
     observed=observe.observe()
+    investigation_trace=observe.observe(diagnose=True)
     recovered=reboot_probe.verify()
     historical=None
     if identity["abi"]=="x86_64":
@@ -64,13 +72,19 @@ def capture():
     fs.need(passed is not None and int(passed[1])==REQUIRED_TESTS,"missing_or_partial_test_summary")
     for tag in (b"test_hardlink_source",b"test_hardlink_protected",b"test_sigkill_edit",b"test_upload_outage_resends_seal"):
         fs.need(any(tag in line and line.endswith(b" ... ok") for line in tests_err.splitlines()),"missing_required_test")
+    reg_out,reg_err=child("test_native.py")
+    extra=re.search(rb"^Ran (\d+) tests? in .*?\n\s*OK\s*$",reg_err,re.M)
+    fs.need(extra is not None and int(extra[1])==NATIVE_TESTS and
+            sum(line.endswith(b" ... ok") for line in reg_err.splitlines())==NATIVE_TESTS,"missing_native_regressions")
     stdout,_=child("lab.py")
     # First line is the printed local scope; the remainder is a JSON evidence record.
     demo=json.loads(stdout.split(b"\n",1)[1]);r=demo["report"]["report"]
     fs.need(r["status"]=="PASS" and r["mode"]=="bridge-fixture" and r["after"]==w.WIN
             and demo["saved_and_returned_identical"] is True,"demo_evidence")
-    return dict(schema=1,policy=w.POLICY,build=w.build(),suite=tests_digest(),identity=identity,
-                stage_b_log_sha256=historical,independent_trace=observed,reboot=recovered,hardlink_source_and_tests=True,tests_passed=int(passed[1]),suite_stdout_stderr_sha256=fs.sha(tests_out+tests_err),
+    return dict(schema=2,policy=w.POLICY,build=w.build(),suite=tests_digest(),identity=identity,
+                native_regressions=NATIVE_TESTS,native_regression_sha256=fs.sha(reg_out+reg_err),
+                stage_b_log_sha256=historical,independent_trace=observed,investigation_trace=investigation_trace,
+                reboot=recovered,hardlink_source_and_tests=True,tests_passed=int(passed[1]),suite_stdout_stderr_sha256=fs.sha(tests_out+tests_err),
                 demo_seal_sha256=demo["seal_sha256"],fixture_transport=True)
 if __name__=="__main__":
     print("FREEDOM_COMMISSION "+fs.wire(capture()).decode().rstrip())

@@ -1,0 +1,16 @@
+Public lab run 46120855724, attempt 1, d61113bf0d454613b9f671f398880707439abba1. Selected unedited log lines from Android job 140904820562 and Linux job 140904820280.
+2026-11-28T07:23:30.6179123Z EMULATOR VERIFIED: model=sdk_gphone64_x86_64 abi=x86_64
+2026-11-28T07:23:47.4305463Z STAGE_A_PASS: emulator + non-root Termux debug UID + native bootstrap available
+2026-11-28T07:24:20.5458110Z FREEDOM_ALIAS_DIAGNOSTIC {"abi": "x86_64", "context": "u:r:runas_app:s0:c209,c256,c512,c768", "has_os_link": false, "libc_errno": 13, "libc_rc": -1, "libc_reason": "EACCES", "nlink": 1, "parent_device": 65070, "python": "3.14.10", "rc": 1, "source_device": 65070, "source_inode": 368717, "source_mode": "0o600", "source_owner": 10209, "stderr": "ln: cannot create hard link from '<fixture>/file' to '<fixture>/hard': Permission denied\n", "uid": 10209}
+2026-11-28T07:24:20.5665500Z RuntimeError: hardlink_creation_failed
+2026-11-28T07:24:22.7448923Z   File "/data/data/com.termux/files/home/freedom-finish-lab/custody.py", line 106, in root
+2026-11-28T07:24:22.7449839Z PermissionError: [Errno 13] Permission denied: '/'
+2026-11-28T07:24:22.7870983Z Ran 91 tests in 1.060s
+2026-11-28T07:24:22.7871255Z FAILED (errors=49)
+2026-11-28T07:22:01.2808890Z Ran 91 tests in 2.019s
+2026-11-28T07:22:01.5529317Z   "startup_through_exit": true,
+2026-11-28T07:22:01.5529809Z   "network_syscalls": 0,
+2026-11-28T07:22:01.5530070Z   "unexpected_children": 0,
+2026-11-28T07:22:01.5530461Z   "trace_sha256": "b477f6dc1b24353c2a017699c3432078f49ad163580a1b3291598319c3df5155",
+2026-11-28T07:22:01.6235454Z SHA-256 of exact returned envelope 093da141bb2a2961d5afc2cee418116054cb9ab8741a4970414e0234888a9dd5
+2026-11-28T07:22:01.6923806Z Ran 9 tests in 0.006s

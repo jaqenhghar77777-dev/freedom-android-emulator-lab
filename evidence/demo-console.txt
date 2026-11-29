@@ -1,7 +1,76 @@
-{"baseline":{"checker_exit_code":0,"exhaustive":55,"exhaustive_total":405,"supplied":2,"supplied_total":5},"before":"def adjusted(x, d, cap):\n    return x\n","goal":"Repair synthetic adjusted(x,d,cap); currently returns x. Return x+d clipped to [0,cap]. Domain: x,d=-4..4; cap=0..4. Observed examples (x,d,cap): (2,1,5) returned 2, expected 3; (1,-4,5) returned 1, expected 0. Reply only with a JSON array (1-31 postfix tokens). Push x,d,cap,zero. Binary add,sub,min,max pop right and left in that order. End with one value. No text or tools.","protected_examples":[[2,1,5,3],[1,-4,5,0],[5,4,5,5],[0,0,0,0],[-3,4,2,1]],"report_path":"outbox/freedom-v10-c-demov001.json","scope":{"build_sha256":"3dd7aa743b575c7a39c263d1c8ee2e5fdca5538b3d8e6237262743e07f4b8323","edit":"work/adjust.py","goal_label":"Repair the synthetic bounded adjustment","grant_seconds":3600,"id":"freedom-v10-c-demov001","job":[39,4971],"maximum_edits":1,"mode":"bridge-fixture","model":"nvidia/nemotron-3.5-lightning:free","objects":{"source":[39,4973],"tests":[39,4974],"work":[39,4972]},"one_free_inference":true,"policy":"synthetic-adjust-postfix-v1","source_sha256":"8d6d701b3887914b164b6962a8ebe9be991368204808d0c379dca43e89e7684a","task_sha256":"56e7af594225bd5e46afe948c0790b2ae718738a7ea969535e67720c61de8cbc","tests_sha256":"abdbdfb014ce901c389ca47a2bca3edc27dfe013d60bb7bee5a6c343dcb3d7ee","verification_calls":3}}
+{"before":"def adjusted(x, d, cap):\n    return x\n","goal":"Repair synthetic adjusted(x,d,cap); currently returns x. Return x+d clipped to [0,cap]. Domain: x,d=-4..4; cap=0..4. Observed examples (x,d,cap): (2,1,5) returned 2, expected 3; (1,-4,5) returned 1, expected 0. Reply only with a JSON array (1-31 postfix tokens). Push x,d,cap,zero. Binary add,sub,min,max pop right and left in that order. End with one value. No text or tools.","investigation":{"checker_exit_code":0,"exhaustive":55,"exhaustive_total":405,"failures":[{"args":[2,1,5],"expected":3,"observed":2},{"args":[1,-4,5],"expected":0,"observed":1},{"args":[-3,4,2],"expected":1,"observed":-3}],"supplied":2,"supplied_total":5},"protected_examples":[[2,1,5,3],[1,-4,5,0],[5,4,5,5],[0,0,0,0],[-3,4,2,1]],"report_path":"outbox/freedom-v10-c-demov001.json","scope":{"build_sha256":"3f023410d749cde12b5bce9b427bca2e9377f8ac52e1f77e9cf715c55f7c60f0","edit":"work/adjust.py","goal_label":"Repair the synthetic bounded adjustment","grant_seconds":3600,"id":"freedom-v10-c-demov001","job":[39,3546],"maximum_edits":1,"mode":"bridge-fixture","model":"nvidia/nemotron-3.5-lightning:free","objects":{"source":[39,3548],"tests":[39,3549],"work":[39,3547]},"one_free_inference":true,"policy":"synthetic-adjust-postfix-v1","source_sha256":"8d6d701b3887914b164b6962a8ebe9be991368204808d0c379dca43e89e7684a","task_sha256":"56e7af594225bd5e46afe948c0790b2ae718738a7ea969535e67720c61de8cbc","tests_sha256":"abdbdfb014ce901c389ca47a2bca3edc27dfe013d60bb7bee5a6c343dcb3d7ee","verification_calls":3}}
 {
   "transport": "OFFLINE controlled model and GitHub doubles",
   "authorization": "simulated terminal confirmation",
+  "candidate_origin": "bounded local expression search",
+  "synthesis": {
+    "answer": "[\"cap\",\"d\",\"x\",\"add\",\"zero\",\"max\",\"min\"]",
+    "evaluated": 1880,
+    "distinct_outputs": 737,
+    "training_rows": [
+      [
+        2,
+        1,
+        5,
+        3
+      ],
+      [
+        1,
+        -4,
+        5,
+        0
+      ],
+      [
+        5,
+        4,
+        5,
+        5
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        -3,
+        4,
+        2,
+        1
+      ],
+      [
+        0,
+        2,
+        1,
+        1
+      ],
+      [
+        -2,
+        1,
+        4,
+        0
+      ],
+      [
+        4,
+        -1,
+        4,
+        3
+      ],
+      [
+        2,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        3,
+        1
+      ]
+    ],
+    "search_node_limit": 7
+  },
   "worker": "actual nonroot CPython filesystem + clean checker",
   "machine": "x86_64",
   "python": "3.12.14",
@@ -10,8 +79,8 @@
   "synthetic_mailbox_creates": 1,
   "unchanged_inode_on_replay": true,
   "saved_and_returned_identical": true,
-  "seal_sha256": "093da141bb2a2961d5afc2cee418116054cb9ab8741a4970414e0234888a9dd5",
-  "root": "/tmp/freedom-demo-nct6p5k6",
+  "seal_sha256": "d8876c9fb0af679ac686d9f3f0c765a6b3c91e2b2b08cd74e6ad5182e39608dc",
+  "root": "/tmp/freedom-demo-5shj3v41",
   "report": {
     "report": {
       "after": {
@@ -21,8 +90,8 @@
         "supplied": 5,
         "supplied_total": 5
       },
-      "after_sha256": "c301c37e37c5f00cb7050e268c44822a8fe8658f6a63a26e6c8718ab46590ae5",
-      "answer_receipt_sha256": "380596a09532bf550cc79ecd3d7c6af5e96f1678e92a13df0465c5670fb1b54e",
+      "after_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc",
+      "answer_receipt_sha256": "5c5e1078943dbe95c298a3db3e10ca75e242b3673dd33db06584d552648ae1b8",
       "before": {
         "checker_exit_code": 0,
         "exhaustive": 55,
@@ -34,18 +103,19 @@
       "changed": [
         "work/adjust.py"
       ],
-      "diff": "--- before/adjust.py\n+++ after/adjust.py\n@@ -1,2 +1,2 @@\n def adjusted(x, d, cap):\n-    return x\n+    return min(max((x + d), 0), cap)\n",
+      "diff": "--- before/adjust.py\n+++ after/adjust.py\n@@ -1,2 +1,2 @@\n def adjusted(x, d, cap):\n-    return x\n+    return min(cap, max((d + x), 0))\n",
       "goal_label": "Repair the synthetic bounded adjustment",
-      "grant_sha256": "93bd0e0113c816769eb5f5443c3f7054b0f2b3e93bc71a2e67e6696771c5f24b",
+      "grant_sha256": "076347e4f7ad5b15e5ea522569f3b59d31b47ac64d1abb8fcf98f42b5cf8f801",
       "id": "freedom-v10-c-demov001",
+      "investigation_sha256": "bd7dbe632aa629cc8fae77974ce62daa520533c3f8bf32414b9a9dd887359c91",
       "mode": "bridge-fixture",
       "policy": "synthetic-adjust-postfix-v1",
-      "proposal": "[\"x\",\"d\",\"add\",\"zero\",\"max\",\"cap\",\"min\"]",
+      "proposal": "[\"cap\",\"d\",\"x\",\"add\",\"zero\",\"max\",\"min\"]",
       "protected_sha256": "abdbdfb014ce901c389ca47a2bca3edc27dfe013d60bb7bee5a6c343dcb3d7ee",
       "reason": "committed_and_verified",
       "status": "PASS",
       "task_sha256": "56e7af594225bd5e46afe948c0790b2ae718738a7ea969535e67720c61de8cbc"
     },
-    "report_sha256": "b9b952689c1e332952cecc4cb5815afd22508bb0e9f9343d429be6aa62126a93"
+    "report_sha256": "a3800620ed25fdc5b72fe57755ecd3978803f3c36f3dd8d71ac3b90b955f9b06"
   }
 }

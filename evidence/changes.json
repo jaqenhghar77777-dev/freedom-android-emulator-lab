@@ -1,0 +1,102 @@
+{
+  "changes": {
+    ".github/workflows/finish.yml": {
+      "base_sha256": "801e9461dea3de75d3a51ae5e32160b097a7cee693a1fd3c3bf7c39a7e40e59d",
+      "release_sha256": "3137a3006322455badc10c3a279c4c8efcbe0c8891b1ca816e3622d48517fc16"
+    },
+    "README.md": {
+      "base_sha256": "17934c03b4e74d3eb424008ea685a49f6c9e3fc0cccc163c5ea331456b8c163c",
+      "release_sha256": "f9052a6ebdad6a2aef13e19bf5dc7ced0a84e4d05ceb19663ec604c2903ccd34"
+    },
+    "__main__.py": {
+      "base_sha256": null,
+      "release_sha256": "89a39d8a55492d61907e0c6bbc461af88284f8a3fe8d8ae0bc18bfde75652c5e"
+    },
+    "checker.py": {
+      "base_sha256": "7b91d85539a693d8d01d33044537696a356dcda357dd06b8106d5884f3e22fd9",
+      "release_sha256": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a"
+    },
+    "ci/android_host.py": {
+      "base_sha256": null,
+      "release_sha256": "306bcc30b05a1161c35da42c851f01cb9ec49fa263c6778a98c9ba76e0cd199d"
+    },
+    "ci/commission.sh": {
+      "base_sha256": "d3f800bb6b58d6ba0ae09b4e5e959924a66bc847fa124f5f8908a81e34044a99",
+      "release_sha256": "491206fce6c34e2d09745c8af3aaf95cf6433893c0a495e9d0d4b0759eb9558d"
+    },
+    "ci/native_phase.py": {
+      "base_sha256": null,
+      "release_sha256": "4d1648bb785aec7e6132881da388cae5ef7f5e706a01d737be143615bfe3f47e"
+    },
+    "ci/observe.py": {
+      "base_sha256": "a73583218be47c9acc80868c2ab64bdf4dcebf222f815184d6982bc0f9fce35e",
+      "release_sha256": "7e16ac2734a3fc5767c3d61a8c604c224c7088da2b0236ab5fdade94b116e605"
+    },
+    "ci/pack.py": {
+      "base_sha256": null,
+      "release_sha256": "7790678172046639aa8869cc969230b76d5292f6216ba214453cd54941395038"
+    },
+    "ci/reboot_probe.py": {
+      "base_sha256": "62bd675ba5344a183e372c64c5f5012200c3967907d083890f969bdcc587ad21",
+      "release_sha256": "08dc76fa443c968ac873a8b71ea3977fa889136530cf676714944378cb49f0f2"
+    },
+    "ci/release_checks.py": {
+      "base_sha256": "52362621e872b4493b88c9602c958e73246250e8d1dfca02fcb5fd28b2e15654",
+      "release_sha256": "079a87239ef5387bfeed1814d2bdeda761680683e52feabf0d94734943945414"
+    },
+    "ci/stage_a.sh": {
+      "base_sha256": "7aee3b8c39b25991b869561f6b1dc5d02dc143391714c2b64f28bfebb2756775",
+      "release_sha256": "fa8e5ceabdad2ca761c1cd1fa59edaa71783c88fdd2839855a9cad6eccb00218"
+    },
+    "ci/test_harness.py": {
+      "base_sha256": null,
+      "release_sha256": "af12dfe6b56dad1b08aace277580555b33c2e2d84667579053367dc3d8b496b1"
+    },
+    "ci/test_publish.py": {
+      "base_sha256": null,
+      "release_sha256": "0f0c0e519e111036117bba283b8b2681cd3b0d0921940b2ed67a1cf2b13b34e5"
+    },
+    "ci/tty_host.py": {
+      "base_sha256": "05b43637f3a95f4a32b509fa1eb9698cbd5eba30ed6f6d18c94967899fee125e",
+      "release_sha256": "8835374214a923d05651d3da12a4a3ff22ba5dc1ff39c8fe007ed86bf9c50d74"
+    },
+    "ci/verify_evidence.py": {
+      "base_sha256": "a3fbfe83d4203566d5b9f23fead2d1a71a9aad72a5d1e819271c5a75dcf1db6b",
+      "release_sha256": "aed97f6df83fabdc7ec1727967718b53575bd74adb1035c6a2b20c792dd24428"
+    },
+    "commission.py": {
+      "base_sha256": "7506365f9a6430441111076cd307643c236afa7e9bcc2b97a00c9c3a6be19d75",
+      "release_sha256": "d3d94b2ff60a7998fc0f0e2200b2eaf07f924521fe868d62122f0f6e7abb7d1b"
+    },
+    "custody.py": {
+      "base_sha256": "b4b0f323763a636b675dd89d9052aa60d7b3e5d8421647bdf5bf713c7812e1dd",
+      "release_sha256": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb"
+    },
+    "install.py": {
+      "base_sha256": "74ba27d4f62dd1a018fc91caf01fc39c67aa991a4b5f0399bddb97c875155471",
+      "release_sha256": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b"
+    },
+    "lab.py": {
+      "base_sha256": "c2510f53b4ce08406ccebee5382088e04aa12c888838e19eae291ea59496fbd0",
+      "release_sha256": "c6969b40ed8318f438344c1d1823ea295683bb0a2167fe937fced6c217733bd7"
+    },
+    "phone.py": {
+      "base_sha256": "5b0144a5bbd7c4a014da8c57dc053626e4086ac09ff9559f03594b44f5f15eb0",
+      "release_sha256": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a"
+    },
+    "prove_proposal.py": {
+      "base_sha256": null,
+      "release_sha256": "1b03be9ef47b9d17d310d6e7a69a528d38fc4f1e3444a854304cd6abffff6238"
+    },
+    "test_native.py": {
+      "base_sha256": null,
+      "release_sha256": "df951e7054e85ca76e02dcb5a101566a5ce1bfcf07eb6fabcfa2a67010832a5f"
+    },
+    "worker.py": {
+      "base_sha256": "fb5371125334cbf49c57c1757f873f18067070f8abc7808977eddfaf9ec6fd85",
+      "release_sha256": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+    }
+  },
+  "parent": "d61113bf0d454613b9f671f398880707439abba1",
+  "scope": "source, docs, workflow and examples; evidence bytes enumerated in SHA256SUMS"
+}

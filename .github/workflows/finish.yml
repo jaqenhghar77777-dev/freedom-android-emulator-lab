@@ -2,7 +2,7 @@ name: FREEDOM disposable synthetic commissioning
 on:
   workflow_dispatch:
   push:
-    branches: [freedom-finish-line-lab]
+    branches: [freedom-native-app-v2]
 permissions:
   contents: read
 
@@ -18,7 +18,11 @@ jobs:
       - run: |
           sha256sum -c SHA256SUMS
           python3 -I -S -B test_finish.py
+          python3 -I -S -B test_native.py
+          python3 -I -S -B ci/test_harness.py
+          python3 -I -S -B ci/test_publish.py
           python3 -I -S -B ci/observe.py
+          python3 -I -S -B ci/observe.py diagnose
           python3 -I -S -B ci/verify_evidence.py
           python3 -I -S -B ci/release_checks.py
           python3 -I -S -B ci/tty_host.py
@@ -26,7 +30,7 @@ jobs:
   emulator-stage-b:
     if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
