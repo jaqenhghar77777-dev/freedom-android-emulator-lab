@@ -2,6 +2,7 @@
 import json
 import contextlib
 import io
+import os
 from unittest import mock
 from pathlib import Path
 import sys
@@ -15,6 +16,20 @@ import native_phase as app
 import reboot_probe
 
 class Harness(unittest.TestCase):
+    def test_sdk_catalog_selects_native_stable_api37(self):
+        catalog="platforms;android-37 | stable platform\nsystem-images;android-37.0;google_apis_ps16k;arm64-v8a | stable image\n"
+        record=host.arm_packages(catalog)
+        self.assertEqual(record,dict(platform="37",image_api="37.0",tag="google_apis_ps16k"))
+        current=catalog.replace("37.0","37.2").replace("platforms;android-37 ","platforms;android-37.2 ")
+        self.assertEqual(host.arm_packages(current),dict(platform="37.2",image_api="37.2",tag="google_apis_ps16k"))
+    def test_sdk_catalog_rejects_wrong_api_abi_and_prefix_matches(self):
+        for image in ("system-images;android-36;google_apis;arm64-v8a","system-images;android-37;google_apis;x86_64",
+                      "system-images;android-37;google_apis;arm64-v8a-suffix","system-images;android-37;unregistered;arm64-v8a"):
+            with self.subTest(image=image),self.assertRaises(RuntimeError):
+                host.arm_packages("platforms;android-37 | platform\n"+image+" | image")
+    def test_sdk_catalog_requires_one_of_the_api37_platforms(self):
+        with self.assertRaises(RuntimeError):
+            host.arm_packages("platforms;android-36 | p\nsystem-images;android-37;google_apis;arm64-v8a | v")
     def test_single_emulator(self):
         self.assertEqual(host.serial_from("List of devices attached\nemulator-5554\tdevice\n"),"emulator-5554")
     def test_no_phone_offline_or_second_device(self):
@@ -78,6 +93,81 @@ class Harness(unittest.TestCase):
             self.assertEqual(host.main(),1)
         self.assertEqual([c.args[0] for c in device.run.call_args_list],list(host.PHASES))
         device.reboot.assert_called_once();self.assertNotIn("FREEDOM_COMMISSION_APP ",log.getvalue())
+    def check_lost_reboot(self, failure, filename):
+        import revision_release as release
+        device=mock.Mock()
+        def sample(name,nonce):
+            record=self.record()
+            record.update(phase=name,session=nonce)
+            record["identity"]["domain"]="runas_app" if name=="runas-pre" else "untrusted_app_27"
+            return record
+        device.run.side_effect=sample
+        device.adb.return_value.stdout=b""
+        device.reboot.side_effect=failure
+        with tempfile.TemporaryDirectory() as tmp,contextlib.ExitStack() as stack:
+            previous=Path.cwd()
+            os.chdir(tmp)
+            stack.callback(os.chdir,previous)
+            Path("stage-b-record").write_bytes(b"")
+            stack.enter_context(mock.patch.object(host,"Emulator",return_value=device))
+            stack.enter_context(mock.patch.object(sys,"argv",["ci/android_host.py","stage-b-record"]))
+            stack.enter_context(mock.patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_SHA":"b"*40}))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            if isinstance(failure,SystemExit):
+                with self.assertRaises(SystemExit):host.main(save_raw=True)
+            else:
+                self.assertEqual(host.main(save_raw=True),1)
+            dossier=json.loads(Path(filename).read_bytes())
+            self.assertEqual(set(dossier["phases"]),{"runas-pre","app-pre"})
+            self.assertEqual(dossier["host_boot"],{})
+            self.assertIn("reboot",dossier["phase_errors"])
+            if isinstance(failure,RuntimeError):
+                self.assertIn("reconnect timeout",dossier["phase_errors"]["reboot"])
+            with self.assertRaisesRegex(app.fs.Stop,"missing_physical_boot_or_phase"):
+                release.check_android(dossier)
+        device.reboot.assert_called_once()
+        self.assertEqual([c.args[0] for c in device.run.call_args_list],["runas-pre","app-pre"])
+    def test_failed_reboot_retains_observations_and_stops(self):
+        self.check_lost_reboot(RuntimeError("fixture reconnect timeout"),"revision-android.json")
+    def test_abrupt_exit_during_reboot_preserves_preboot_checkpoint(self):
+        self.check_lost_reboot(SystemExit(73),"revision-android.preboot.json")
+    def test_failed_final_write_never_publishes_partial_dossier(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target=Path(tmp)/"revision-android.json"
+            checkpoint=target.with_name("revision-android.preboot.json")
+            checkpoint.write_bytes(b"retained")
+            with mock.patch.object(os,"fsync",side_effect=OSError("fixture sync failure")),self.assertRaises(OSError):
+                host.write_dossier_once(target,b"final")
+            self.assertFalse(target.exists())
+            self.assertEqual(checkpoint.read_bytes(),b"retained")
+            target.write_bytes(b"first")
+            with self.assertRaises((FileExistsError,RuntimeError)):host.write_dossier_once(target,b"second")
+            self.assertEqual(target.read_bytes(),b"first")
+    def test_reboot_requires_an_observed_counter_increase(self):
+        device=mock.Mock()
+        device.guard.return_value="Enforcing"
+        device.prop.side_effect=lambda key:"x86_64" if key=="ro.product.cpu.abi" else "1"
+        device.shell.return_value.stdout=b"1"
+        now=[0.0]
+        with mock.patch.object(host.time,"monotonic",side_effect=lambda:now[0]),mock.patch.object(
+                host.time,"sleep",side_effect=lambda n:now.__setitem__(0,now[0]+n)):
+            with self.assertRaisesRegex(RuntimeError,"boot_timeout"):host.Emulator.reboot(device)
+        self.assertEqual(sum(c.args==("reboot",) for c in device.adb.call_args_list),1)
+    def test_arm_reboot_allows_bounded_software_boot_and_sends_one_request(self):
+        device=mock.Mock()
+        device.guard.return_value="Enforcing"
+        device.prop.side_effect=lambda key:"arm64-v8a" if key=="ro.product.cpu.abi" else "1"
+        counts=iter((b"4",b"5",b"5"))
+        def output(*args,**kw):
+            return mock.Mock(stdout=next(counts) if args[:2]==("settings","get") else b"1")
+        device.shell.side_effect=output
+        with contextlib.redirect_stdout(io.StringIO()):
+            result=host.Emulator.reboot(device)
+        self.assertEqual((result["before"],result["after"]),(4,5))
+        waits=[c.kwargs["timeout"] for c in device.adb.call_args_list if c.args==("wait-for-device",)]
+        self.assertEqual(len(waits),1)
+        self.assertTrue(1000<waits[0]<=1200)
+        self.assertEqual(sum(c.args==("reboot",) for c in device.adb.call_args_list),1)
     def test_generated_terminal_files_have_fixed_entries_and_valid_shell(self):
         device=mock.Mock()
         host.Emulator.stage(device,"a"*32,b"fixture")

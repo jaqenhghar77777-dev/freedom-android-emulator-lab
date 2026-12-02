@@ -1,0 +1,198 @@
+{
+  "changed_or_added": {
+    ".github/workflows/finish.yml": {
+      "parent_sha256": "3137a3006322455badc10c3a279c4c8efcbe0c8891b1ca816e3622d48517fc16",
+      "release_sha256": "397ce5a7ef580a398b536c7611a791f7d84b717e66eadd45ba91ff74e049e24f"
+    },
+    "README.md": {
+      "parent_sha256": "f9052a6ebdad6a2aef13e19bf5dc7ced0a84e4d05ceb19663ec604c2903ccd34",
+      "release_sha256": "e1a59e3fd4b3f599577d61a8d47a577264d56391cfba6de18e9081936e9aaff7"
+    },
+    "__main__.py": {
+      "parent_sha256": "89a39d8a55492d61907e0c6bbc461af88284f8a3fe8d8ae0bc18bfde75652c5e",
+      "release_sha256": "6cac8f59adf4d92fc1ebd8edfdbfddc6856ba0f8fe5835ab8b20d292c7977c30"
+    },
+    "ci/android_host.py": {
+      "parent_sha256": "306bcc30b05a1161c35da42c851f01cb9ec49fa263c6778a98c9ba76e0cd199d",
+      "release_sha256": "ad0b0832cff4218a4ac376600a9d3aaeef00435e24361c5e7873654669f88a60"
+    },
+    "ci/check_linux.py": {
+      "parent_sha256": null,
+      "release_sha256": "c06c949ec2a3f7ce3d049f0ab2030fec095017721c6120fe469d947a024b3164"
+    },
+    "ci/commission.sh": {
+      "parent_sha256": "491206fce6c34e2d09745c8af3aaf95cf6433893c0a495e9d0d4b0759eb9558d",
+      "release_sha256": "ca10d088a9592312bf265aa7de22d0f118dbb090fafe6e58a01790f51a876d5c"
+    },
+    "ci/native_phase.py": {
+      "parent_sha256": "4d1648bb785aec7e6132881da388cae5ef7f5e706a01d737be143615bfe3f47e",
+      "release_sha256": "9f20ade341f9598ef0e4b8e86cff0aac99153aa6fed391b954d01bc1a9f1727d"
+    },
+    "ci/observe.py": {
+      "parent_sha256": "7e16ac2734a3fc5767c3d61a8c604c224c7088da2b0236ab5fdade94b116e605",
+      "release_sha256": "18458159c939b52330f5e8f24734a315353ec96c7ea886337384c6458ae8eea8"
+    },
+    "ci/revision_lab.py": {
+      "parent_sha256": null,
+      "release_sha256": "4c30c4beec735050edf58f1392f820d1c05db28e775203329f2be48285d39db5"
+    },
+    "ci/suite_run.py": {
+      "parent_sha256": null,
+      "release_sha256": "a4e0332035bf168544fe5d698bbbf31e345161607a581eb3cc206d97b5276d0f"
+    },
+    "ci/test_revision.py": {
+      "parent_sha256": null,
+      "release_sha256": "cdede0c367fd8b79b0c014c1ef205980d93dab41585a33af4402fda77723dfee"
+    },
+    "ci/test_revision_alias_host.py": {
+      "parent_sha256": null,
+      "release_sha256": "515b9e78ce3432387c889c13950b22a1d3dc5c75a714c2c44587d6b90d839aa8"
+    },
+    "ci/test_revision_release.py": {
+      "parent_sha256": null,
+      "release_sha256": "a2439a377d0e627e4b1c027e593dfb843c9be15d4cab61d5b478d29565dda74c"
+    },
+    "ci/test_trace.py": {
+      "parent_sha256": null,
+      "release_sha256": "c02b92fcac6d5925eab3fab492d84541239c04cc19e1ca026800c0718367d477"
+    },
+    "ci/verify_revision_evidence.py": {
+      "parent_sha256": null,
+      "release_sha256": "ad323fd05c7fae52cfeb6b31c7046ce7f0ad27ede9015910e649e32925c65197"
+    },
+    "commission.py": {
+      "parent_sha256": "d3d94b2ff60a7998fc0f0e2200b2eaf07f924521fe868d62122f0f6e7abb7d1b",
+      "release_sha256": "812341aefeef423f17110b3a9dbabed2f34be190bee22ec07d3e25acd9cc633b"
+    },
+    "evidence/revision/adjust.r1.py": {
+      "parent_sha256": null,
+      "release_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc"
+    },
+    "evidence/revision/answer.json": {
+      "parent_sha256": null,
+      "release_sha256": "3c153040998a0e261c1ce0dd857b496b313e12aecccfd0163ba87054ab7aa1a5"
+    },
+    "evidence/revision/bridge-returned.json": {
+      "parent_sha256": null,
+      "release_sha256": "f9efb26f733849df9b8314d2384c85496e99be3b6f267d368a683d21c2d3eb9b"
+    },
+    "evidence/revision/claim": {
+      "parent_sha256": null,
+      "release_sha256": "b7ad8b35b410859b580de9cf2038cf584e055ffab0bf684d1e9bf09d46fb1c45"
+    },
+    "evidence/revision/delivered": {
+      "parent_sha256": null,
+      "release_sha256": "d04e360d3d1eb60d6154b8dea1390b09295fd58e8c007b2d2231d8859085c2dd"
+    },
+    "evidence/revision/grant": {
+      "parent_sha256": null,
+      "release_sha256": "eba05bfa2f241a63ab68bb48154ca72bfff42d890e3b01e46f8e549d1218f439"
+    },
+    "evidence/revision/inference-journal.json": {
+      "parent_sha256": null,
+      "release_sha256": "1726135c7fb38200bc3eca3d0efaf649059aa7fdb34b1ebb4420b39f88dea4a5"
+    },
+    "evidence/revision/inference-receipt.json": {
+      "parent_sha256": null,
+      "release_sha256": "f9efb26f733849df9b8314d2384c85496e99be3b6f267d368a683d21c2d3eb9b"
+    },
+    "evidence/revision/original-identity.json": {
+      "parent_sha256": null,
+      "release_sha256": "1be9fb5ddabb96ffcd75905855ef801af409de8365017f50b3a4cfc25cba594b"
+    },
+    "evidence/revision/returned.json": {
+      "parent_sha256": null,
+      "release_sha256": "dfbe75834c5b95f17f44fe2c1084517f0269c90194f32c8d07b4ded92b18710c"
+    },
+    "evidence/revision/sealed.json": {
+      "parent_sha256": null,
+      "release_sha256": "dfbe75834c5b95f17f44fe2c1084517f0269c90194f32c8d07b4ded92b18710c"
+    },
+    "evidence/revision/summary.json": {
+      "parent_sha256": null,
+      "release_sha256": "bb2e08c98f556d77db53d42af5ec157b7e80a0473203f9e5b77099b42c7ab385"
+    },
+    "evidence/revision/task.json": {
+      "parent_sha256": null,
+      "release_sha256": "56ec305346888b3c4c6912177cd97eca8432efcfcdd759cf36c8b463d654339c"
+    },
+    "evidence/revision/terminal-transcript.txt": {
+      "parent_sha256": null,
+      "release_sha256": "24e5b31c0b2b1683b03a018f9641b68990e88fcf8031ca0f534b69ee135e0380"
+    },
+    "evidence/run-46234762243.json": {
+      "parent_sha256": null,
+      "release_sha256": "c0ab2228cb0b01076540c55f850f88af658855d3416cbfb856e670a8685ba6bc"
+    },
+    "evidence/v3-case-verdicts.json": {
+      "parent_sha256": null,
+      "release_sha256": "f62ad80ba8d0acddc32ab8387e22f5574609c9f401fc099797c8b35deff56e7b"
+    },
+    "evidence/v3-dossier-tests.txt": {
+      "parent_sha256": null,
+      "release_sha256": "46c3b99dc18484c3d1745eae18a65fa49ba6916193ee6c1cd9a4a266c340175d"
+    },
+    "evidence/v3-host-alias-verdicts.json": {
+      "parent_sha256": null,
+      "release_sha256": "9a31e1c54789cb8e6b3a1904fb2c892e2aa96d078cdb7d2e7219c5a283ac6752"
+    },
+    "evidence/v3-identity-red.txt": {
+      "parent_sha256": null,
+      "release_sha256": "f094b23281add3009c643351aa88ad67c0d21f76d81cbeccf2d3f25b0c461380"
+    },
+    "evidence/v3-linux-release.txt": {
+      "parent_sha256": null,
+      "release_sha256": "6bdebb879d18f41f56490b9a1dc9399dae1beb6be3806c8fa58ab7d0664f4203"
+    },
+    "evidence/v3-positive-alias.txt": {
+      "parent_sha256": null,
+      "release_sha256": "a0a5253e604d735e29db8d40f1ef92f52b7c060c9e7aa5f26046184ffd65cc02"
+    },
+    "evidence/v3-revision-red.txt": {
+      "parent_sha256": null,
+      "release_sha256": "2a08029d5858be73a41f9073cbbc33f515099671b5b36130ce929d9343882204"
+    },
+    "evidence/v3-revision-tests.txt": {
+      "parent_sha256": null,
+      "release_sha256": "7ddfa9cebf6e0baba64598cf345e94a42df3e7bbb9333debb5240f72be3122b7"
+    },
+    "evidence/v3-status.json": {
+      "parent_sha256": null,
+      "release_sha256": "669224bc2c9f3f67f18218efa1daa95fe423848c3c1ab19c1d2d058e3f148fce"
+    },
+    "evidence/v3-trace-red.txt": {
+      "parent_sha256": null,
+      "release_sha256": "0253f11135b13f5623027b9230e1411b3b2933527bc2e1bc2fca497c917da200"
+    },
+    "evidence/v3-trace-tests.txt": {
+      "parent_sha256": null,
+      "release_sha256": "5bcf2b1cf3f5bbfe0f725ff1ecdbb243c860bbc1f25ccc78d7fe403442ca70b9"
+    },
+    "examples/inbox/freedom-v10-r3-example01.json": {
+      "parent_sha256": null,
+      "release_sha256": "a10578d64c699b465b54c4ed4f1d2738546d0311329cd0dd7ae1751fdd89a3a0"
+    },
+    "lab.py": {
+      "parent_sha256": "c6969b40ed8318f438344c1d1823ea295683bb0a2167fe937fced6c217733bd7",
+      "release_sha256": "a13ba6f5ad0f902bed522617f3afc8d1ba2d65b0d4f4caf3c824cc65f4e1b1a1"
+    },
+    "prove_proposal.py": {
+      "parent_sha256": "1b03be9ef47b9d17d310d6e7a69a528d38fc4f1e3444a854304cd6abffff6238",
+      "release_sha256": "f2ea29954f6a9b5209ea54fe9bd5b7f17985f3ad8860b563d44b3c9943feeffd"
+    },
+    "revision-job.sh": {
+      "parent_sha256": null,
+      "release_sha256": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a"
+    },
+    "revision.py": {
+      "parent_sha256": null,
+      "release_sha256": "30f422a6cad0184960ecc5fd95d2fb4f5a1391391c1e6dce250925df174451a7"
+    },
+    "revision_release.py": {
+      "parent_sha256": null,
+      "release_sha256": "9126872f78725a9560432c2311aea15ead062fbce16b0f16e65805edb63b2e77"
+    }
+  },
+  "parent_commit": "7aecc5f7ffa5ffd7caaf957d019bd53df6c74ea9",
+  "scope": "Changed or added release payload files; SHA256SUMS includes this record."
+}

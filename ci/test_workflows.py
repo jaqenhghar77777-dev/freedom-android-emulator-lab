@@ -1,0 +1,100 @@
+"""Developer checks of the actual GitHub YAML and Bash. Uses PyYAML only on the test host."""
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOWS = ROOT / ".github/workflows"
+SPEC = importlib.util.spec_from_file_location("publisher", ROOT / "__main__.py")
+PUBLISHER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PUBLISHER)
+PUBLIC = "github.repository == '" + PUBLISHER.REPO + "' && github.event.repository.private == false"
+
+def workflow(name):
+    with (WORKFLOWS / name).open() as source:
+        return yaml.load(source, Loader=yaml.BaseLoader)
+
+MAIN = workflow("finish.yml")
+LANE = workflow("android-lane.yml")
+JOBS = MAIN["jobs"]
+
+class Workflow(unittest.TestCase):
+    def test_only_one_fixed_public_push_starts_qualification(self):
+        self.assertEqual(MAIN["on"], {"push": {"branches": [PUBLISHER.BRANCH]}})
+        self.assertEqual(JOBS["x86"]["if"], PUBLIC)
+        self.assertEqual(JOBS["linux"]["if"], PUBLIC)
+        for name in ("legacy-in-place", "android-foundation"):
+            self.assertIn(PUBLIC, JOBS[name]["if"])
+        self.assertEqual(LANE["jobs"]["collect"]["if"], PUBLIC)
+
+    def test_arm_waits_for_linux_and_independent_x86_verification(self):
+        self.assertEqual(JOBS["create-only-revision"]["needs"], ["linux", "x86"])
+        self.assertEqual(JOBS["arm64"]["needs"], "create-only-revision")
+        for name, abi, api in (("x86", "x86_64", "35"), ("arm64", "arm64-v8a", "37")):
+            self.assertEqual(JOBS[name]["uses"], "./.github/workflows/android-lane.yml")
+            self.assertEqual(JOBS[name]["with"], dict(abi=abi, api=api))
+        self.assertIn("needs.x86.outputs.revision", JOBS["create-only-revision"]["steps"][0]["env"]["VERDICT"])
+        self.assertEqual(set(JOBS["android-foundation"]["needs"]),
+                         {"x86", "linux", "arm64", "legacy-in-place", "create-only-revision"})
+
+    def test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact(self):
+        collector, verifier = (LANE["jobs"][key] for key in ("collect", "verify"))
+        self.assertEqual(verifier["runs-on"], "ubuntu-latest")
+        self.assertEqual(verifier["needs"], "collect")
+        by_id = {s["id"]: s for s in collector["steps"] if "id" in s}
+        self.assertIn("always()", by_id["upload"]["if"])
+        self.assertIn("run_attempt", by_id["upload"]["with"]["name"])
+        self.assertEqual(by_id["upload"]["with"]["path"], "revision-android.json")
+        self.assertIn("steps.upload.outputs.artifact-id", collector["outputs"]["artifact_id"])
+        download = next(s for s in verifier["steps"] if s.get("uses", "").startswith("actions/download-artifact@"))
+        self.assertIn("needs.collect.outputs.artifact_id", download["with"]["artifact-ids"])
+        check = next(s for s in verifier["steps"] if s.get("id") == "check")
+        self.assertEqual(check["env"], dict(FREEDOM_EXPECT_ABI="${{ inputs.abi }}",
+                                           FREEDOM_EXPECT_API="${{ inputs.api }}",
+                                           FREEDOM_EVIDENCE_SHA256="${{ needs.collect.outputs.sha256 }}"))
+        self.assertIn("check-android", check["run"])
+
+    def test_actions_are_pinned_and_bash_steps_parse(self):
+        for config in (MAIN, LANE):
+            self.assertEqual(config["permissions"], {"contents": "read"})
+            for job in config["jobs"].values():
+                self.assertNotIn("continue-on-error", job)
+                for step in job.get("steps", []):
+                    self.assertNotIn("continue-on-error", step)
+                    if "uses" in step:
+                        self.assertRegex(step["uses"], r"^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+@[0-9a-f]{40}$")
+                        if step["uses"].startswith("actions/checkout@"):
+                            self.assertEqual(step["with"], {"ref": "${{ github.sha }}", "persist-credentials": "false"})
+                    if "run" in step:
+                        subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+
+    def verdict(self, changes):
+        step = JOBS["android-foundation"]["steps"][0]
+        env = dict(PATH=os.defpath, GITHUB_SHA="a"*40, LINUX="success", X86="success", ARM="success",
+                   ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
+        env.update(changes)
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary"
+            proc = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=tmp,
+                                  env=dict(env, GITHUB_STEP_SUMMARY=str(summary)), capture_output=True, timeout=5)
+            output = summary.read_text()
+            self.assertIn("Commit " + env["GITHUB_SHA"], output)
+            self.assertIn("| Legacy in-place, x86 | " + env["LEGACY"], output)
+            return proc.returncode
+
+    def test_legacy_failure_has_an_independent_verdict(self):
+        self.assertEqual(self.verdict({}), 0)
+
+    def test_missing_native_result_or_digest_holds_foundation(self):
+        for change in (dict(LINUX="failure"), dict(X86="failure", ARM="skipped"), dict(ARM="failure"),
+                       dict(ARM_VERDICT=""), dict(LINUX_SHA=""), dict(X86_SHA="wrong"), dict(ARM_SHA="")):
+            with self.subTest(change=change):
+                self.assertNotEqual(self.verdict(change), 0)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

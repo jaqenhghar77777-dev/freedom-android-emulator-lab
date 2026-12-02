@@ -1,0 +1,77 @@
+test_scheduled_worker_accepts_exact_installed_platform (__main__.Dossier.test_scheduled_worker_accepts_exact_installed_platform) ... ok
+test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) ... 
+  test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'sdk_minor': '1'}) ... FAIL
+  test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'selinux': 'Permissive'}) ... FAIL
+  test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'page_bytes': 4096}) ... FAIL
+  test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'abi': 'x86_64'}) ... FAIL
+test_old_commissioning_marker_cannot_silently_authorize_new_install (__main__.Dossier.test_old_commissioning_marker_cannot_silently_authorize_new_install) ... FAIL
+test_install_requires_reviewed_arm_api_37 (__main__.Dossier.test_install_requires_reviewed_arm_api_37) ... FAIL
+
+======================================================================
+FAIL: test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'sdk_minor': '1'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 125, in test_scheduled_worker_rechecks_platform_before_bridge_access
+    self.run_installed(self.a["phases"]["app-pre"]["identity"],changes=change)
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 115, in run_installed
+    with self.assertRaises(fs.Stop):rev.main(["once"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'selinux': 'Permissive'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 125, in test_scheduled_worker_rechecks_platform_before_bridge_access
+    self.run_installed(self.a["phases"]["app-pre"]["identity"],changes=change)
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 115, in run_installed
+    with self.assertRaises(fs.Stop):rev.main(["once"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'page_bytes': 4096})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 125, in test_scheduled_worker_rechecks_platform_before_bridge_access
+    self.run_installed(self.a["phases"]["app-pre"]["identity"],changes=change)
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 115, in run_installed
+    with self.assertRaises(fs.Stop):rev.main(["once"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) (change={'abi': 'x86_64'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 125, in test_scheduled_worker_rechecks_platform_before_bridge_access
+    self.run_installed(self.a["phases"]["app-pre"]["identity"],changes=change)
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 115, in run_installed
+    with self.assertRaises(fs.Stop):rev.main(["once"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_old_commissioning_marker_cannot_silently_authorize_new_install (__main__.Dossier.test_old_commissioning_marker_cannot_silently_authorize_new_install)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 127, in test_old_commissioning_marker_cannot_silently_authorize_new_install
+    self.run_installed(self.a["phases"]["app-pre"]["identity"],old_marker=True)
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 115, in run_installed
+    with self.assertRaises(fs.Stop):rev.main(["once"])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_install_requires_reviewed_arm_api_37 (__main__.Dossier.test_install_requires_reviewed_arm_api_37)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 131, in test_install_requires_reviewed_arm_api_37
+    with self.assertRaises(fs.Stop):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.654s
+
+FAILED (failures=6)

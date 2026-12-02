@@ -1,8 +1,7 @@
-name: FREEDOM disposable synthetic commissioning
+name: FREEDOM native commissioning 3.1
 on:
-  workflow_dispatch:
   push:
-    branches: [freedom-native-app-v2]
+    branches: [freedom-revisions-v31]
 permissions:
   contents: read
 
@@ -10,45 +9,93 @@ jobs:
   linux:
     if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.dossier.outputs.sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - run: |
-          sha256sum -c SHA256SUMS
-          python3 -I -S -B test_finish.py
-          python3 -I -S -B test_native.py
-          python3 -I -S -B ci/test_harness.py
-          python3 -I -S -B ci/test_publish.py
-          python3 -I -S -B ci/observe.py
-          python3 -I -S -B ci/observe.py diagnose
-          python3 -I -S -B ci/verify_evidence.py
-          python3 -I -S -B ci/release_checks.py
-          python3 -I -S -B ci/tty_host.py
-          python3 -I -S -B lab.py
-  emulator-stage-b:
-    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - run: sha256sum -c SHA256SUMS
-      - name: Enable KVM for disposable emulator
+      - name: Verify release, tests and live observers
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Boot disposable Android and test native Python preflight
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum --quiet -c SHA256SUMS
+          python3 -I -S -B ci/check_linux.py
+      - name: Verify Linux dossier
+        id: dossier
+        run: |
+          python3 -I -S -B revision_release.py linux-proof > revision-linux.json
+          sha=$(sha256sum revision-linux.json | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "Linux dossier SHA-256 $sha"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_4
-          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim
-          disable-animations: true
-          script: |
-            bash ci/commission.sh
+          name: revision-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: revision-linux.json
+          if-no-files-found: error
+          retention-days: 7
+  x86:
+    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+    uses: ./.github/workflows/android-lane.yml
+    with:
+      abi: x86_64
+      api: '35'
+  create-only-revision:
+    needs: [linux, x86]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$VERDICT" = pass
+        env:
+          VERDICT: ${{ needs.x86.outputs.revision }}
+  arm64:
+    needs: create-only-revision
+    uses: ./.github/workflows/android-lane.yml
+    with:
+      abi: arm64-v8a
+      api: '37'
+  legacy-in-place:
+    if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+    needs: [linux, x86]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$LINUX" = success && test "$LEGACY" = pass
+        env:
+          LINUX: ${{ needs.linux.result }}
+          LEGACY: ${{ needs.x86.outputs.legacy }}
+  android-foundation:
+    if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+    needs: [linux, x86, create-only-revision, arm64, legacy-in-place]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Publish the evidence summary and compute the two-architecture verdict
+        env:
+          LINUX: ${{ needs.linux.result }}
+          X86: ${{ needs.create-only-revision.result }}
+          ARM: ${{ needs.arm64.result }}
+          ARM_VERDICT: ${{ needs.arm64.outputs.revision }}
+          LEGACY: ${{ needs.legacy-in-place.result }}
+          LINUX_SHA: ${{ needs.linux.outputs.sha256 }}
+          X86_SHA: ${{ needs.x86.outputs.sha256 }}
+          ARM_SHA: ${{ needs.arm64.outputs.sha256 }}
+        run: |
+          {
+            echo "### FREEDOM commissioning"
+            printf 'Commit %s\n' "$GITHUB_SHA"
+            echo
+            echo '| Evidence | Job result | Dossier SHA-256 |'
+            echo '| --- | --- | --- |'
+            echo "| Linux | $LINUX | ${LINUX_SHA:-unavailable} |"
+            echo "| Android x86-64 API 35, create only | $X86 | ${X86_SHA:-unavailable} |"
+            echo "| Android ARM64 API 37, create only | $ARM | ${ARM_SHA:-unavailable} |"
+            echo "| Legacy in-place, x86 | $LEGACY | separate gate |"
+            echo
+            echo 'Phone commissioning and live provider inference have separate acceptance gates.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for sha in "$LINUX_SHA" "$X86_SHA" "$ARM_SHA"; do
+            [[ "$sha" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          done
+          test "$LINUX" = success && test "$X86" = success && test "$ARM" = success && test "$ARM_VERDICT" = pass

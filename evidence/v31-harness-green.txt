@@ -1,0 +1,27 @@
+test_abrupt_exit_during_reboot_preserves_preboot_checkpoint (__main__.Harness.test_abrupt_exit_during_reboot_preserves_preboot_checkpoint) ... ok
+test_arm_reboot_allows_bounded_software_boot_and_sends_one_request (__main__.Harness.test_arm_reboot_allows_bounded_software_boot_and_sends_one_request) ... ok
+test_blocked_check_does_not_hide_later_work (__main__.Harness.test_blocked_check_does_not_hide_later_work) ... ok
+test_complete_actual_domain_record (__main__.Harness.test_complete_actual_domain_record) ... ok
+test_dismiss_only_recognized_legacy_notice (__main__.Harness.test_dismiss_only_recognized_legacy_notice) ... ok
+test_failed_final_write_never_publishes_partial_dossier (__main__.Harness.test_failed_final_write_never_publishes_partial_dossier) ... ok
+test_failed_reboot_retains_observations_and_stops (__main__.Harness.test_failed_reboot_retains_observations_and_stops) ... ok
+test_generated_terminal_files_have_fixed_entries_and_valid_shell (__main__.Harness.test_generated_terminal_files_have_fixed_entries_and_valid_shell) ... ok
+test_incomplete_or_false_green (__main__.Harness.test_incomplete_or_false_green) ... ok
+test_no_phone_offline_or_second_device (__main__.Harness.test_no_phone_offline_or_second_device) ... ok
+test_non_emulator_and_cross_arch (__main__.Harness.test_non_emulator_and_cross_arch) ... ok
+test_only_attributable_enforced_denial (__main__.Harness.test_only_attributable_enforced_denial) ... ok
+test_only_focused_termux_terminal (__main__.Harness.test_only_focused_termux_terminal) ... ok
+test_reboot_requires_an_observed_counter_increase (__main__.Harness.test_reboot_requires_an_observed_counter_increase) ... ok
+test_recovery_evidence_survives_kernel_id_denial (__main__.Harness.test_recovery_evidence_survives_kernel_id_denial) ... ok
+test_runas_failure_still_runs_app_and_reboots (__main__.Harness.test_runas_failure_still_runs_app_and_reboots) ... ok
+test_sdk_catalog_rejects_wrong_api_abi_and_prefix_matches (__main__.Harness.test_sdk_catalog_rejects_wrong_api_abi_and_prefix_matches) ... ok
+test_sdk_catalog_requires_one_of_the_api37_platforms (__main__.Harness.test_sdk_catalog_requires_one_of_the_api37_platforms) ... ok
+test_sdk_catalog_selects_native_stable_api37 (__main__.Harness.test_sdk_catalog_selects_native_stable_api37) ... ok
+test_single_emulator (__main__.Harness.test_single_emulator) ... ok
+test_stale_nonce_or_wrong_phase (__main__.Harness.test_stale_nonce_or_wrong_phase) ... ok
+test_wrong_process_domain (__main__.Harness.test_wrong_process_domain) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.253s
+
+OK

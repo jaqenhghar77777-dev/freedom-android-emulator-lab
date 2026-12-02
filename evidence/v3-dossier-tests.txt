@@ -1,0 +1,27 @@
+test_aliased_target_or_wrong_context_cannot_replace_denial (__main__.Dossier.test_aliased_target_or_wrong_context_cannot_replace_denial) ... ok
+test_authenticated_same_release_and_distinct_target_required (__main__.Dossier.test_authenticated_same_release_and_distinct_target_required) ... ok
+test_denial_classification_at_original_fixture_only (__main__.Dossier.test_denial_classification_at_original_fixture_only) ... ok
+test_denial_is_a_distinct_capability_and_original_suite_is_red (__main__.Dossier.test_denial_is_a_distinct_capability_and_original_suite_is_red) ... ok
+test_install_interruption_leaves_the_live_name_unused (__main__.Dossier.test_install_interruption_leaves_the_live_name_unused) ... ok
+test_legacy_installer_rejects_v3_schema (__main__.Dossier.test_legacy_installer_rejects_v3_schema) ... ok
+test_linux_trace_cannot_be_skipped (__main__.Dossier.test_linux_trace_cannot_be_skipped) ... ok
+test_missing_distinct_positive_linux_alias_control (__main__.Dossier.test_missing_distinct_positive_linux_alias_control) ... ok
+test_missing_new_test_blocks (__main__.Dossier.test_missing_new_test_blocks) ... ok
+test_mock_approval_cannot_stand_in_for_the_pty (__main__.Dossier.test_mock_approval_cannot_stand_in_for_the_pty) ... ok
+test_original_stage_b_missing_is_a_hold (__main__.Dossier.test_original_stage_b_missing_is_a_hold) ... ok
+test_original_stage_b_unrelated_error_is_a_hold (__main__.Dossier.test_original_stage_b_unrelated_error_is_a_hold) ... ok
+test_other_legacy_failure_blocks (__main__.Dossier.test_other_legacy_failure_blocks) ... ok
+test_pair_must_prove_physical_reboot (__main__.Dossier.test_pair_must_prove_physical_reboot) ... ok
+test_post_cannot_reuse_the_preboot_capture (__main__.Dossier.test_post_cannot_reuse_the_preboot_capture) ... ok
+test_post_trace_failure_in_legacy_commission_keeps_gate_closed (__main__.Dossier.test_post_trace_failure_in_legacy_commission_keeps_gate_closed) ... ok
+test_post_trace_with_extra_row_blocks (__main__.Dossier.test_post_trace_with_extra_row_blocks) ... ok
+test_provider_status_cannot_be_invented_by_a_fixture (__main__.Dossier.test_provider_status_cannot_be_invented_by_a_fixture) ... ok
+test_recorded_boot_ids_must_match_both_domains (__main__.Dossier.test_recorded_boot_ids_must_match_both_domains) ... ok
+test_report_must_agree_with_raw_bytes (__main__.Dossier.test_report_must_agree_with_raw_bytes) ... ok
+test_two_labels_are_not_two_passes (__main__.Dossier.test_two_labels_are_not_two_passes) ... ok
+test_unix98_fallback_uses_a_real_terminal_for_the_entire_review (__main__.Dossier.test_unix98_fallback_uses_a_real_terminal_for_the_entire_review) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 2.448s
+
+OK

@@ -1,0 +1,1 @@
+{"expected":2,"failures":{},"ok":2,"outcomes":{"Positive.test_real_multilink_destination_race":"pass","Positive.test_real_multilink_read_refused_after_seal":"pass"},"passed":true}

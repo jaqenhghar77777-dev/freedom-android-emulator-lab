@@ -24,7 +24,9 @@ def pinned(path,pin,limit):
 def evaluate(task_raw,receipt_raw):
     request=fs.decode(task_raw)
     tid=request["task_id"]
-    task=w.registered(tid,task_raw)
+    import revision
+    validate=revision.registered if isinstance(tid,str) and revision.ID.fullmatch(tid) else w.registered
+    task=validate(tid,task_raw)
     receipt=w.check_receipt(receipt_raw,tid,fs.sha(task_raw))
     fs.need(receipt["status"]=="answered_unverified","no_completed_answer")
     diagnosis=w.checker_result(checker.BASE,diagnose=True)

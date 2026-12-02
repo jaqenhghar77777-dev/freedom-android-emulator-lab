@@ -1,0 +1,36 @@
+test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) ... 
+  test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value='Permissive') ... FAIL
+  test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value='Disabled') ... FAIL
+  test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value=None) ... FAIL
+
+======================================================================
+FAIL: test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value='Permissive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 163, in test_installer_rejects_permissive_and_unobserved_target
+    with self.subTest(value=value),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value='Disabled')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 163, in test_installer_rejects_permissive_and_unobserved_target
+    with self.subTest(value=value),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) (value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 163, in test_installer_rejects_permissive_and_unobserved_target
+    with self.subTest(value=value),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.933s
+
+FAILED (failures=3)

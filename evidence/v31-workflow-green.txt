@@ -1,0 +1,11 @@
+test_actions_are_pinned_and_bash_steps_parse (__main__.Workflow.test_actions_are_pinned_and_bash_steps_parse) ... ok
+test_arm_waits_for_linux_and_independent_x86_verification (__main__.Workflow.test_arm_waits_for_linux_and_independent_x86_verification) ... ok
+test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact (__main__.Workflow.test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact) ... ok
+test_legacy_failure_has_an_independent_verdict (__main__.Workflow.test_legacy_failure_has_an_independent_verdict) ... ok
+test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) ... ok
+test_only_one_fixed_public_push_starts_qualification (__main__.Workflow.test_only_one_fixed_public_push_starts_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.056s
+
+OK

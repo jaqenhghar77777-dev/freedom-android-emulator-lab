@@ -1,0 +1,15 @@
+test_consumer_rejects_a_different_inode_with_identical_bytes (__main__.Mission.test_consumer_rejects_a_different_inode_with_identical_bytes) ... FAIL
+
+======================================================================
+FAIL: test_consumer_rejects_a_different_inode_with_identical_bytes (__main__.Mission.test_consumer_rejects_a_different_inode_with_identical_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 161, in test_consumer_rejects_a_different_inode_with_identical_bytes
+    with self.assertRaisesRegex(fs.Stop,"committed_object_drift"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.109s
+
+FAILED (failures=1)

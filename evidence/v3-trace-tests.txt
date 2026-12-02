@@ -1,0 +1,10 @@
+test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) ... ok
+test_offending_row_and_original_bytes_survive (__main__.Trace.test_offending_row_and_original_bytes_survive) ... ok
+test_same_pid_terminal_signal_keeps_evidence (__main__.Trace.test_same_pid_terminal_signal_keeps_evidence) ... ok
+test_saved_successful_android_capture (__main__.Trace.test_saved_successful_android_capture) ... ok
+test_wrong_requested_mode_and_truncated_data (__main__.Trace.test_wrong_requested_mode_and_truncated_data) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.005s
+
+OK

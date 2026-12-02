@@ -1,0 +1,46 @@
+test_actions_are_pinned_and_bash_steps_parse (__main__.Workflow.test_actions_are_pinned_and_bash_steps_parse) ... ok
+test_arm_waits_for_linux_and_independent_x86_verification (__main__.Workflow.test_arm_waits_for_linux_and_independent_x86_verification) ... ok
+test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact (__main__.Workflow.test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact) ... ok
+test_legacy_failure_has_an_independent_verdict (__main__.Workflow.test_legacy_failure_has_an_independent_verdict) ... ok
+test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) ... 
+  test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'LINUX_SHA': ''}) ... FAIL
+  test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'X86_SHA': 'wrong'}) ... FAIL
+  test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'ARM_SHA': ''}) ... FAIL
+test_only_one_fixed_public_push_starts_qualification (__main__.Workflow.test_only_one_fixed_public_push_starts_qualification) ... FAIL
+
+======================================================================
+FAIL: test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'LINUX_SHA': ''})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_workflows.py", line 98, in test_missing_native_result_or_digest_holds_foundation
+    self.assertNotEqual(self.verdict(change), 0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'X86_SHA': 'wrong'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_workflows.py", line 98, in test_missing_native_result_or_digest_holds_foundation
+    self.assertNotEqual(self.verdict(change), 0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_missing_native_result_or_digest_holds_foundation (__main__.Workflow.test_missing_native_result_or_digest_holds_foundation) (change={'ARM_SHA': ''})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_workflows.py", line 98, in test_missing_native_result_or_digest_holds_foundation
+    self.assertNotEqual(self.verdict(change), 0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_only_one_fixed_public_push_starts_qualification (__main__.Workflow.test_only_one_fixed_public_push_starts_qualification)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_workflows.py", line 33, in test_only_one_fixed_public_push_starts_qualification
+    self.assertIn(PUBLIC, JOBS[name]["if"])
+AssertionError: "github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false" not found in 'always()'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.036s
+
+FAILED (failures=4)

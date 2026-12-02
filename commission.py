@@ -37,6 +37,11 @@ def native_identity():
     return dict(abi=get("ro.product.cpu.abi"),api=get("ro.build.version.sdk"),domain=context.split(":")[2],
                 emulator=get("ro.kernel.qemu")=="1",uname=os.uname().machine)
 
+def revision_identity():
+    import revision
+    fs.need(os.getuid()!=0 and sys.executable.startswith(str(phone.PREFIX)+"/"),"native_termux_required")
+    return revision.native_platform()
+
 def legacy_stage_b(lines):
     fs.need(len(lines)<=16000,"oversized_stage_b_record")
     rows=lines.decode("utf-8").splitlines()
@@ -87,4 +92,8 @@ def capture():
                 reboot=recovered,hardlink_source_and_tests=True,tests_passed=int(passed[1]),suite_stdout_stderr_sha256=fs.sha(tests_out+tests_err),
                 demo_seal_sha256=demo["seal_sha256"],fixture_transport=True)
 if __name__=="__main__":
-    print("FREEDOM_COMMISSION "+fs.wire(capture()).decode().rstrip())
+    try:print("FREEDOM_COMMISSION "+fs.wire(capture()).decode().rstrip())
+    except fs.Stop as exc:
+        details=getattr(exc,"details",{"status":"BLOCKED","reason":str(exc)})
+        print("FREEDOM_COMMISSION_REJECTED "+fs.wire(details).decode().rstrip())
+        sys.exit(2)

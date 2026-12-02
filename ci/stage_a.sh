@@ -32,9 +32,10 @@ apk_url="https://github.com/termux/termux-app/releases/download/${release_tag}/t
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 curl --fail --location --silent --show-error --retry 2 --max-time 150 --output "$workdir/$apk_name" "$apk_url"
-[[ "$(stat -c '%s' "$workdir/$apk_name")" -gt 1000000 ]] || { echo 'SAFE STOP: APK unusually small'; exit 26; }
-echo "TERMUX_APK_SHA256=$(sha256sum "$workdir/$apk_name" | awk '{print $1}')"
-[[ "$(sha256sum "$workdir/$apk_name" | cut -d' ' -f1)" == "7600078440c3c34ef050bc009b00fc3215cb87ec4a449e01a696f74cf4249db2" ]] || exit 29
+[[ "$(wc -c < "$workdir/$apk_name")" -gt 1000000 ]] || { echo 'SAFE STOP: APK unusually small'; exit 26; }
+apk_sha=$(shasum -a 256 "$workdir/$apk_name" | cut -d' ' -f1)
+echo "TERMUX_APK_SHA256=$apk_sha"
+[[ "$apk_sha" == "7600078440c3c34ef050bc009b00fc3215cb87ec4a449e01a696f74cf4249db2" ]] || exit 29
 adb install "$workdir/$apk_name"
 
 # Debug build is required for run-as to enter the app UID without root.
@@ -44,7 +45,9 @@ adb shell am start -n com.termux/.app.TermuxActivity >/dev/null
 # Termux initializes its native bootstrap on first launch. It might not
 # initialize automatically in every emulator image; fail closed if not.
 ready=0
-for i in $(seq 1 60); do
+attempts=60
+if [[ "$abi" == arm64-v8a ]]; then attempts=300; fi
+for ((i=0; i<attempts; i++)); do
   if adb shell 'run-as com.termux sh -c "test -x files/usr/bin/bash"' >/dev/null 2>&1; then
     ready=1; break
   fi

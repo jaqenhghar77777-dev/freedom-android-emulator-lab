@@ -1,0 +1,301 @@
+{
+  "url": "https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/46234762243",
+  "commit": "7aecc5f7ffa5ffd7caaf957d019bd53df6c74ea9",
+  "attempt": 1,
+  "linux_job": 141258228567,
+  "android_job": 141258228862,
+  "linux_lines": [
+    "2026-11-29T06:43:34.6943742Z Ran 91 tests in 2.716s",
+    "2026-11-29T06:43:35.2754074Z Ran 27 tests in 0.498s",
+    "2026-11-29T06:43:35.5172268Z Ran 14 tests in 0.152s",
+    "2026-11-29T06:43:35.8556085Z Ran 10 tests in 0.267s",
+    "2026-11-29T06:43:36.3391506Z SHA-256 of exact returned envelope d8876c9fb0af679ac686d9f3f0c765a6b3c91e2b2b08cd74e6ad5182e39608dc",
+    "2026-11-29T06:43:36.4319930Z Ran 13 tests in 0.013s",
+    "2026-11-29T06:43:36.7789617Z PASS real Linux PTY, registered goal submission, review-next, one confirmation, scheduled once, failed upload, recovery and duplicate tick"
+  ],
+  "android_phases": {
+    "runas-pre": {
+      "identity": {
+        "abi": "x86_64",
+        "api": "35",
+        "domain": "runas_app",
+        "emulator": true,
+        "uname": "x86_64"
+      },
+      "passed": false,
+      "phase": "runas-pre",
+      "session": "214ce9247f8a9a4636626e99cf0e84a4",
+      "steps": {
+        "alias": {
+          "after_links": 1,
+          "alias": "freedom-src-4b34067ea351b4cf-other",
+          "before_links": 1,
+          "device": 65070,
+          "file_label": "u:object_r:app_data_file:s0:c209,c256,c512,c768",
+          "ino": 98365,
+          "ln_rc": 1,
+          "mode": "0o600",
+          "parent_device": 65070,
+          "passed": false,
+          "source": "freedom-src-4b34067ea351b4cf",
+          "stderr": "ln: cannot create hard link from '<fixture>/freedom-src-4b34067ea351b4cf' to '<fixture>/freedom-src-4b34067ea351b4cf-other': Permission denied\n",
+          "uid": 10209
+        },
+        "demo": {
+          "after": {
+            "checker_exit_code": 0,
+            "exhaustive": 405,
+            "exhaustive_total": 405,
+            "supplied": 5,
+            "supplied_total": 5
+          },
+          "before": {
+            "checker_exit_code": 0,
+            "exhaustive": 55,
+            "exhaustive_total": 405,
+            "supplied": 2,
+            "supplied_total": 5
+          },
+          "fixture": true,
+          "passed": true,
+          "seal": "567b50d11c85386ee1029d9bc719b70becf669b12e8d2dc78b4fc48cc1498ba5"
+        },
+        "prepare": {
+          "passed": true
+        },
+        "regressions": {
+          "expected": 27,
+          "failures": [],
+          "ok": 27,
+          "passed": true,
+          "summary": [
+            "Ran 27 tests in 1.415s"
+          ]
+        },
+        "suite": {
+          "expected": 91,
+          "failures": [
+            "FAIL: test_hardlink_protected (__main__.Mission.test_hardlink_protected)",
+            "AssertionError: 1 != 0 : ln: cannot create hard link from '/data/data/com.termux/files/home/tmpzvpdboxx/freedom-v10-c-demov001/work/tests.json' to '/data/data/com.termux/files/home/tmpzvpdboxx/alias': Permission denied",
+            "FAIL: test_hardlink_source (__main__.Mission.test_hardlink_source)",
+            "AssertionError: 1 != 0 : ln: cannot create hard link from '/data/data/com.termux/files/home/tmp9tloxthj/freedom-v10-c-demov001/work/adjust.py' to '/data/data/com.termux/files/home/tmp9tloxthj/alias': Permission denied",
+            "FAILED (failures=2)"
+          ],
+          "ok": 89,
+          "passed": false,
+          "summary": [
+            "Ran 91 tests in 12.964s"
+          ]
+        },
+        "trace": {
+          "observation": {
+            "diagnose": {
+              "execve": 1,
+              "mode": "diagnose",
+              "network_syscalls": 0,
+              "observer": "unprivileged-strace",
+              "startup_through_exit": true,
+              "trace": [
+                "5091  execve(\"/data/data/com.termux/files/usr/bin/python\", [\"/data/data/com.termux/files/usr/bin/python\", \"-I\", \"-S\", \"-B\", \"/data/data/com.termux/files/home/freedom-finish-lab/checker.py\", \"diagnose\"], 0x7fff6320cff8 /* 1 var */) = 0",
+                "5091  exit_group(0)                     = ?"
+              ],
+              "trace_sha256": "9f8551a3b1fc4c30cf7df08e5b0a17d359d8748a494a8da7e382749d79d99165",
+              "unexpected_children": 0
+            },
+            "verify": {
+              "execve": 1,
+              "mode": "verify",
+              "network_syscalls": 0,
+              "observer": "unprivileged-strace",
+              "startup_through_exit": true,
+              "trace": [
+                "5085  execve(\"/data/data/com.termux/files/usr/bin/python\", [\"/data/data/com.termux/files/usr/bin/python\", \"-I\", \"-S\", \"-B\", \"/data/data/com.termux/files/home/freedom-finish-lab/checker.py\"], 0x7ffc004878d0 /* 1 var */) = 0",
+                "5085  exit_group(0)                     = ?"
+              ],
+              "trace_sha256": "58c385bc155dbaf2b9ad0d06ef56d76071b397a7c5031ca0bdc1d01a9af307bc",
+              "unexpected_children": 0
+            }
+          },
+          "passed": true
+        }
+      }
+    },
+    "app-pre": {
+      "identity": {
+        "abi": "x86_64",
+        "api": "35",
+        "domain": "untrusted_app_27",
+        "emulator": true,
+        "uname": "x86_64"
+      },
+      "passed": false,
+      "phase": "app-pre",
+      "session": "214ce9247f8a9a4636626e99cf0e84a4",
+      "steps": {
+        "alias": {
+          "after_links": 1,
+          "alias": "freedom-src-be4a6e07aa6e69ff-other",
+          "before_links": 1,
+          "device": 65070,
+          "file_label": "u:object_r:app_data_file:s0:c209,c256,c512,c768",
+          "ino": 106619,
+          "ln_rc": 1,
+          "mode": "0o600",
+          "parent_device": 65070,
+          "passed": false,
+          "source": "freedom-src-be4a6e07aa6e69ff",
+          "stderr": "ln: cannot create hard link from '<fixture>/freedom-src-be4a6e07aa6e69ff' to '<fixture>/freedom-src-be4a6e07aa6e69ff-other': Permission denied\n",
+          "uid": 10209
+        },
+        "demo": {
+          "after": {
+            "checker_exit_code": 0,
+            "exhaustive": 405,
+            "exhaustive_total": 405,
+            "supplied": 5,
+            "supplied_total": 5
+          },
+          "before": {
+            "checker_exit_code": 0,
+            "exhaustive": 55,
+            "exhaustive_total": 405,
+            "supplied": 2,
+            "supplied_total": 5
+          },
+          "fixture": true,
+          "passed": true,
+          "seal": "efc9a3bfbe6484ad273d659fd4684464697c8062dd37cb86dd83a912e68d78a6"
+        },
+        "prepare": {
+          "passed": true
+        },
+        "regressions": {
+          "expected": 27,
+          "failures": [],
+          "ok": 27,
+          "passed": true,
+          "summary": [
+            "Ran 27 tests in 1.038s"
+          ]
+        },
+        "suite": {
+          "expected": 91,
+          "failures": [
+            "FAIL: test_hardlink_protected (__main__.Mission.test_hardlink_protected)",
+            "AssertionError: 1 != 0 : ln: cannot create hard link from '/data/data/com.termux/files/home/tmp387lv9u4/freedom-v10-c-demov001/work/tests.json' to '/data/data/com.termux/files/home/tmp387lv9u4/alias': Permission denied",
+            "FAIL: test_hardlink_source (__main__.Mission.test_hardlink_source)",
+            "AssertionError: 1 != 0 : ln: cannot create hard link from '/data/data/com.termux/files/home/tmp2a94u1ll/freedom-v10-c-demov001/work/adjust.py' to '/data/data/com.termux/files/home/tmp2a94u1ll/alias': Permission denied",
+            "FAILED (failures=2)"
+          ],
+          "ok": 89,
+          "passed": false,
+          "summary": [
+            "Ran 91 tests in 5.665s"
+          ]
+        },
+        "trace": {
+          "observation": {
+            "diagnose": {
+              "execve": 1,
+              "mode": "diagnose",
+              "network_syscalls": 0,
+              "observer": "unprivileged-strace",
+              "startup_through_exit": true,
+              "trace": [
+                "5473  execve(\"/data/data/com.termux/files/usr/bin/python\", [\"/data/data/com.termux/files/usr/bin/python\", \"-I\", \"-S\", \"-B\", \"/data/data/com.termux/files/home/freedom-finish-lab/checker.py\", \"diagnose\"], 0x7fff4631a658 /* 1 var */) = 0",
+                "5473  exit_group(0)                     = ?"
+              ],
+              "trace_sha256": "42792a13054279520b08cec8ae1cb481c03f81baa5f55e3ec0e1afd155642c97",
+              "unexpected_children": 0
+            },
+            "verify": {
+              "execve": 1,
+              "mode": "verify",
+              "network_syscalls": 0,
+              "observer": "unprivileged-strace",
+              "startup_through_exit": true,
+              "trace": [
+                "5467  execve(\"/data/data/com.termux/files/usr/bin/python\", [\"/data/data/com.termux/files/usr/bin/python\", \"-I\", \"-S\", \"-B\", \"/data/data/com.termux/files/home/freedom-finish-lab/checker.py\"], 0x7ffee2fca6a0 /* 1 var */) = 0",
+                "5467  exit_group(0)                     = ?"
+              ],
+              "trace_sha256": "8cb4e808c848c300b77f0ae38f8be5be0e05dbcd5377c450ef1814782d9ed0ff",
+              "unexpected_children": 0
+            }
+          },
+          "passed": true
+        }
+      }
+    },
+    "runas-post": {
+      "identity": {
+        "abi": "x86_64",
+        "api": "35",
+        "domain": "runas_app",
+        "emulator": true,
+        "uname": "x86_64"
+      },
+      "passed": false,
+      "phase": "runas-post",
+      "session": "214ce9247f8a9a4636626e99cf0e84a4",
+      "steps": {
+        "commission": {
+          "error": "Stop commission: ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            \"STAGE_B_PASS: disposable Android native Python preflight\" in rows,\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            \"positive_stage_b_record_required\")\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/data/com.termux/files/home/freedom-finish-lab/custody.py\", line 22, in need\n    raise Stop(reason)\ncustody.Stop: positive_stage_b_record_required\n",
+          "passed": false
+        },
+        "reboot": {
+          "observation": {
+            "build": "3f023410d749cde12b5bce9b427bca2e9377f8ac52e1f77e9cf715c55f7c60f0",
+            "current_boot": "25852b39-dac0-48c3-93aa-0cb6c51a7328",
+            "current_boot_error": null,
+            "distinct_kernel_boot_ids": true,
+            "partial_outcome": "OUTCOME_UNKNOWN",
+            "prior_boot": "c7839c17-6598-4449-b0c2-4172c37036d3",
+            "prior_boot_error": null,
+            "same_inodes_and_hashes": true,
+            "same_seal": true
+          },
+          "passed": true
+        }
+      }
+    },
+    "app-post": {
+      "identity": {
+        "abi": "x86_64",
+        "api": "35",
+        "domain": "untrusted_app_27",
+        "emulator": true,
+        "uname": "x86_64"
+      },
+      "passed": false,
+      "phase": "app-post",
+      "session": "214ce9247f8a9a4636626e99cf0e84a4",
+      "steps": {
+        "commission": {
+          "error": "Stop commission: n.py\", line 56, in capture\n    observed=observe.observe()\n  File \"/data/data/com.termux/files/home/freedom-finish-lab/ci/observe.py\", line 29, in observe\n    fs.need(matched is not None,\"incomplete_or_unrecognized_trace\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/data/data/com.termux/files/home/freedom-finish-lab/custody.py\", line 22, in need\n    raise Stop(reason)\ncustody.Stop: incomplete_or_unrecognized_trace\n",
+          "passed": false
+        },
+        "reboot": {
+          "observation": {
+            "build": "3f023410d749cde12b5bce9b427bca2e9377f8ac52e1f77e9cf715c55f7c60f0",
+            "current_boot": "25852b39-dac0-48c3-93aa-0cb6c51a7328",
+            "current_boot_error": null,
+            "distinct_kernel_boot_ids": true,
+            "partial_outcome": "OUTCOME_UNKNOWN",
+            "prior_boot": "c7839c17-6598-4449-b0c2-4172c37036d3",
+            "prior_boot_error": null,
+            "same_inodes_and_hashes": true,
+            "same_seal": true
+          },
+          "passed": true
+        }
+      }
+    }
+  },
+  "other_android_lines": [
+    "2026-11-29T06:46:11.5513898Z FREEDOM_ALIAS_DIAGNOSTIC {\"abi\": \"x86_64\", \"context\": \"u:r:runas_app:s0:c209,c256,c512,c768\", \"has_os_link\": false, \"libc_errno\": 13, \"libc_rc\": -1, \"libc_reason\": \"EACCES\", \"nlink\": 1, \"parent_device\": 65070, \"python\": \"3.14.10\", \"rc\": 1, \"source_device\": 65070, \"source_inode\": 90668, \"source_mode\": \"0o600\", \"source_owner\": 10209, \"stderr\": \"ln: cannot create hard link from '<fixture>/file' to '<fixture>/hard': Permission denied\\n\", \"uid\": 10209}",
+    "2026-11-29T06:46:53.5570070Z FREEDOM_ALIAS_AUDIT {\"lane\": \"runas\", \"matching_visible_denial\": null}",
+    "2026-11-29T06:46:53.5589192Z FREEDOM_ALIAS_AUDIT {\"lane\": \"app\", \"matching_visible_denial\": null}",
+    "2026-11-29T06:47:28.5598909Z FREEDOM_HOST_BOOT {\"before\": 1, \"after\": 2, \"increase_observed\": true}",
+    "2026-11-29T06:47:48.6468009Z FREEDOM_FINAL legacy_stage_b_rc=1 independent_phases_rc=1"
+  ]
+}

@@ -7,8 +7,7 @@ import sys
 import zipfile
 KIT=Path(__file__).resolve().parent.parent
 
-def build(output):
-    if output.exists():raise ValueError("output already exists")
+def release_files():
     manifest=(KIT/"SHA256SUMS").read_bytes()
     files={"SHA256SUMS":manifest}
     for row in manifest.decode("ascii").splitlines():
@@ -21,6 +20,11 @@ def build(output):
         data=path.read_bytes()
         if hashlib.sha256(data).hexdigest()!=pin:raise ValueError("changed file "+name)
         files[name]=data
+    return files
+
+def build(output):
+    if output.exists():raise ValueError("output already exists")
+    files=release_files()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_STORED) as archive:
         for name,data in sorted(files.items()):
             item=zipfile.ZipInfo(name,(1980,1,1,0,0,0))
@@ -29,4 +33,5 @@ def build(output):
     print(hashlib.sha256(output.read_bytes()).hexdigest(),output.name)
 if __name__=="__main__":
     if len(sys.argv)!=2:sys.exit("Supply a new output ZIP path")
-    build(Path(sys.argv[1]))
+    if sys.argv[1]=="verify":print("Verified release files",len(release_files()))
+    else:build(Path(sys.argv[1]))

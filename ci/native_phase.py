@@ -14,8 +14,10 @@ import custody as fs
 import lab
 import phone
 import worker
+import revision
 
-STEPS={"pre":("alias","suite","regressions","demo","trace","prepare"),"post":("reboot","commission")}
+STEPS={"pre":("alias","suite","regressions","demo","trace","prepare","revision_suite","revision_demo","review_tty","revision_prepare"),
+       "post":("reboot","trace","revision_reboot","commission")}
 APP_DOMAIN=re.compile(r"untrusted_app(?:_[0-9]+)?\Z")
 def check_domain(lane, identity):
     fs.need(identity["emulator"] is True and identity["abi"] in ("x86_64","arm64-v8a")
@@ -31,14 +33,12 @@ def child(script,*args,limit=200):
                           stdin=subprocess.DEVNULL,capture_output=True,close_fds=True,timeout=limit)
 
 def suite(script,count):
-    p=child(script)
-    log=p.stderr.decode(errors="replace").splitlines()
-    summaries=[line for line in log if re.fullmatch(r"Ran \d+ tests? in .+s",line)]
-    ok=sum(line.endswith(" ... ok") for line in log)
-    errors=[line[:250] for line in log if line.startswith(("ERROR:","FAIL:","PermissionError:","AssertionError:","FAILED ("))]
-    return {"passed":p.returncode==0 and ok==count and len(summaries)==1 and
-            summaries[0].startswith("Ran "+str(count)+" tests in ") and log[-1:]==["OK"],
-            "ok":ok,"expected":count,"failures":errors[:24],"summary":summaries[-1:]}
+    key={"test_finish.py":"worker","test_native.py":"regressions","ci/test_revision.py":"revision"}[script]
+    p=child("ci/suite_run.py",key)
+    fs.need(p.stdout.strip(),"suite runner: "+p.stderr.decode(errors="replace")[-320:])
+    outcome=fs.decode(p.stdout)
+    fs.need(outcome["expected"]==count and (p.returncode==0)==outcome["passed"],"suite_runner_mismatch")
+    return outcome
 
 def alias_probe():
     # Data belongs to this fresh emulator app. Record an ordinary denial as
@@ -69,6 +69,12 @@ def check_step(step):
     if step=="alias":return alias_probe()
     if step=="suite": return suite("test_finish.py",commission.REQUIRED_TESTS)
     if step=="regressions": return suite("test_native.py",commission.NATIVE_TESTS)
+    if step=="revision_suite":return suite("ci/test_revision.py",45)
+    if step in ("revision_demo","review_tty","revision_prepare","revision_reboot"):
+        method={"revision_demo":"demo","review_tty":"tty","revision_prepare":"prepare","revision_reboot":"after"}[step]
+        p=child("ci/revision_lab.py",method)
+        if p.returncode:return {"passed":False,"error":p.stderr.decode(errors="replace")[-700:]}
+        return {"passed":True,"build":revision.build(),"observation":fs.decode(p.stdout)}
     if step=="demo":
         p=child("lab.py")
         fs.need(p.returncode==0,"demo: "+p.stderr.decode(errors="replace")[-350:])
@@ -79,7 +85,10 @@ def check_step(step):
         return {"passed":passed,"fixture":True,"before":r["before"],"after":r["after"],"seal":d["seal_sha256"]}
     if step=="commission":
         p=child("commission.py",limit=300)
-        fs.need(p.returncode==0,"commission: "+p.stderr.decode(errors="replace")[-450:])
+        if p.returncode:
+            rejected=[l for l in p.stdout.decode(errors="replace").splitlines() if l.startswith("FREEDOM_COMMISSION_REJECTED ")]
+            if len(rejected)==1:return {"passed":False,"rejection":json.loads(rejected[0].split(" ",1)[1])}
+            raise fs.Stop("commission: "+p.stderr.decode(errors="replace")[-500:])
         line=p.stdout.decode().splitlines()[-1]
         fs.need(line.startswith("FREEDOM_COMMISSION "),"commission_output_missing")
         return {"passed":True,"attestation":json.loads(line.split(" ",1)[1])}
@@ -117,7 +126,7 @@ def main(args):
         fs.atomic_new(fd,name+".started",nonce.encode())
         record={"phase":name,"session":nonce,"passed":False,"steps":{}}
         try:
-            identity=commission.native_identity()
+            identity=commission.revision_identity()
             record["identity"]=identity
             check_domain(lane,identity)
             record["steps"]=evaluate(phase)

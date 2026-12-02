@@ -1,0 +1,229 @@
+{
+  "changed_or_new": [
+    {
+      "path": ".github/workflows/android-lane.yml",
+      "v31_sha256": "4dfeded082bd4af56871b0cb6013da6979c80036bb859d516318d16ef4142c18",
+      "v3_sha256": null
+    },
+    {
+      "path": ".github/workflows/finish.yml",
+      "v31_sha256": "c85c9f452b0c1acb187afbf0547911e8de0389e6183e1b6806fc90182bb31c77",
+      "v3_sha256": "397ce5a7ef580a398b536c7611a791f7d84b717e66eadd45ba91ff74e049e24f"
+    },
+    {
+      "path": "README.md",
+      "v31_sha256": "af6ec1f4a1d3822ad54e8e70c63919725e2087cb3ad351d6ff6fc2b573aecfc2",
+      "v3_sha256": "e1a59e3fd4b3f599577d61a8d47a577264d56391cfba6de18e9081936e9aaff7"
+    },
+    {
+      "path": "__main__.py",
+      "v31_sha256": "7cbf32e7d3d7bc575ce46a77abb55925f4026a8656244c5de25fc7550b25a771",
+      "v3_sha256": "6cac8f59adf4d92fc1ebd8edfdbfddc6856ba0f8fe5835ab8b20d292c7977c30"
+    },
+    {
+      "path": "ci/android_host.py",
+      "v31_sha256": "ed75ca17418da5377cc069a626e99374dc184287209da69dfe8591858a8b1b89",
+      "v3_sha256": "ad0b0832cff4218a4ac376600a9d3aaeef00435e24361c5e7873654669f88a60"
+    },
+    {
+      "path": "ci/check_linux.py",
+      "v31_sha256": "766bacee878818d93c762c1e40e8a421b97f8252f3bf2773998b8423a20a435b",
+      "v3_sha256": "c06c949ec2a3f7ce3d049f0ab2030fec095017721c6120fe469d947a024b3164"
+    },
+    {
+      "path": "ci/commission.sh",
+      "v31_sha256": "6137580e246adfe9fa3ea804a291883e280956f8fdf35530e1733075a3101cfe",
+      "v3_sha256": "ca10d088a9592312bf265aa7de22d0f118dbb090fafe6e58a01790f51a876d5c"
+    },
+    {
+      "path": "ci/native_phase.py",
+      "v31_sha256": "78bcf49a82c4f78d11976e98bda0a43b750785734854f07cd617dfa243199124",
+      "v3_sha256": "9f20ade341f9598ef0e4b8e86cff0aac99153aa6fed391b954d01bc1a9f1727d"
+    },
+    {
+      "path": "ci/pack.py",
+      "v31_sha256": "9f6ebdcbbc47218d5fe7ec20df4182368ed455bfdfdf0064c0095b2fa6255724",
+      "v3_sha256": "7790678172046639aa8869cc969230b76d5292f6216ba214453cd54941395038"
+    },
+    {
+      "path": "ci/revision_lab.py",
+      "v31_sha256": "1eab48fc30bfec454be6af46d9a52968ce3b4855fac37a9cf60797eaf0e8dd31",
+      "v3_sha256": "4c30c4beec735050edf58f1392f820d1c05db28e775203329f2be48285d39db5"
+    },
+    {
+      "path": "ci/stage_a.sh",
+      "v31_sha256": "d659de9157c5577e57be130440594aa0b1b26b5a3157a92bb56512922dbfde06",
+      "v3_sha256": "fa8e5ceabdad2ca761c1cd1fa59edaa71783c88fdd2839855a9cad6eccb00218"
+    },
+    {
+      "path": "ci/test_harness.py",
+      "v31_sha256": "75241d6dba3f28884bc6ed527e6a56fec2c8aff1bf85c705ad85609545f49d90",
+      "v3_sha256": "af12dfe6b56dad1b08aace277580555b33c2e2d84667579053367dc3d8b496b1"
+    },
+    {
+      "path": "ci/test_revision_release.py",
+      "v31_sha256": "5c1f6ffc2a0f11c4323df75eca3ba528d1e8327f89f336a8c9ba3921ae94079d",
+      "v3_sha256": "a2439a377d0e627e4b1c027e593dfb843c9be15d4cab61d5b478d29565dda74c"
+    },
+    {
+      "path": "ci/test_trace.py",
+      "v31_sha256": "1f6001f612bae801a932ece97937008ef6e5c08086f5e25e7bc850962c0f915b",
+      "v3_sha256": "c02b92fcac6d5925eab3fab492d84541239c04cc19e1ca026800c0718367d477"
+    },
+    {
+      "path": "ci/test_workflows.py",
+      "v31_sha256": "acf30ea82e74c409020b1793a239ec8eaab42ed726f9a56ca5c9b757e9d1f261",
+      "v3_sha256": null
+    },
+    {
+      "path": "commission.py",
+      "v31_sha256": "e24f403e363bfda0249ac7452085a390fa7c7766b7c4434126e1f4f5e567d142",
+      "v3_sha256": "812341aefeef423f17110b3a9dbabed2f34be190bee22ec07d3e25acd9cc633b"
+    },
+    {
+      "path": "evidence/revision/answer.json",
+      "v31_sha256": "446489236ac6434198d08868959b3e71f1de96a0907bd3fe7f1b34cdf8dd0932",
+      "v3_sha256": "3c153040998a0e261c1ce0dd857b496b313e12aecccfd0163ba87054ab7aa1a5"
+    },
+    {
+      "path": "evidence/revision/claim",
+      "v31_sha256": "03d2b2b729ab554cff8905933a88d6027e76f6a2fe9479d7e12edfe73a876f3a",
+      "v3_sha256": "b7ad8b35b410859b580de9cf2038cf584e055ffab0bf684d1e9bf09d46fb1c45"
+    },
+    {
+      "path": "evidence/revision/delivered",
+      "v31_sha256": "d4814ddfeda3c4a189a13cc1b28920ceb624d8d1ffe56fc1bb956848e46c7cd5",
+      "v3_sha256": "d04e360d3d1eb60d6154b8dea1390b09295fd58e8c007b2d2231d8859085c2dd"
+    },
+    {
+      "path": "evidence/revision/grant",
+      "v31_sha256": "82c0b56a6fee720fcc7bfcaa46b0085abd9392fa0a052330d61ed8e8432c95d6",
+      "v3_sha256": "eba05bfa2f241a63ab68bb48154ca72bfff42d890e3b01e46f8e549d1218f439"
+    },
+    {
+      "path": "evidence/revision/inference-journal.json",
+      "v31_sha256": "b632823c3c7d4a6fda76c4328cbf497d36cefc7082aeedc70a19f8357047314c",
+      "v3_sha256": "1726135c7fb38200bc3eca3d0efaf649059aa7fdb34b1ebb4420b39f88dea4a5"
+    },
+    {
+      "path": "evidence/revision/original-identity.json",
+      "v31_sha256": "220fa98d68e65e92f330e3608982d77795f92a63e4acc9c96e21e6228670ca63",
+      "v3_sha256": "1be9fb5ddabb96ffcd75905855ef801af409de8365017f50b3a4cfc25cba594b"
+    },
+    {
+      "path": "evidence/revision/returned.json",
+      "v31_sha256": "a71909710c667f19cfd306c82b5193990731fcfa3d52cb5327dabbe1f8ef6482",
+      "v3_sha256": "dfbe75834c5b95f17f44fe2c1084517f0269c90194f32c8d07b4ded92b18710c"
+    },
+    {
+      "path": "evidence/revision/sealed.json",
+      "v31_sha256": "a71909710c667f19cfd306c82b5193990731fcfa3d52cb5327dabbe1f8ef6482",
+      "v3_sha256": "dfbe75834c5b95f17f44fe2c1084517f0269c90194f32c8d07b4ded92b18710c"
+    },
+    {
+      "path": "evidence/revision/summary.json",
+      "v31_sha256": "2c131994e91366a508892036fb8ea3b54a91bb29576654f866d66f95b3913a0e",
+      "v3_sha256": "bb2e08c98f556d77db53d42af5ec157b7e80a0473203f9e5b77099b42c7ab385"
+    },
+    {
+      "path": "evidence/revision/terminal-transcript.txt",
+      "v31_sha256": "b8d455cb9ecbcb8a6c86784fe10c8fe4c78de82d2f9f6da573df8326b5459365",
+      "v3_sha256": "24e5b31c0b2b1683b03a018f9641b68990e88fcf8031ca0f534b69ee135e0380"
+    },
+    {
+      "path": "evidence/v31-arm-match-red.txt",
+      "v31_sha256": "919c3b53ca31723929154a36b7c963c5e9622b861ac65f14070872e71d1026f4",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-checkpoint-red.txt",
+      "v31_sha256": "1d2dc7cb43e599694b7a08dea0c481d65027cb260aa24c65603005014e15af27",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-enforcement-red.txt",
+      "v31_sha256": "928952afbaefb1e9d046909c8381b3482d5ef65afd0ead24ef23e55cae2cc34b",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-harness-green.txt",
+      "v31_sha256": "8f610a763cfdb456428b6e71cffcddcc1f1521d58e4c425e951d849f078cff70",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-historical-linux-traces.json",
+      "v31_sha256": "3e985359744686c7b380713188141df90bf4d89ff01eae49c84a2a56286f7c74",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-install-enforcement-red.txt",
+      "v31_sha256": "9dbceb19b968ba0b75e47e7dee30cca948fedf3e092c3edfb037aa80ee729320",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-linux.txt",
+      "v31_sha256": "e8f7fd34a4c13f4b0646e68f73b8e1d04515fc01ad12ccd3d8e495f41ae1aea4",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-reboot-red.txt",
+      "v31_sha256": "82d6d479370bbc2f5fbbb3afcab37ee49e90d6e43ee5d6a5ab0c090fc798ff2e",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-seal-check.txt",
+      "v31_sha256": "ade26eccb1ee1687f632b39aaa321381a08b343401ab039c98788a6422ef123c",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-startup-red.txt",
+      "v31_sha256": "3af9e28d645046e4adf7402f9f3d641404d5fbc57b84c5274b8e1a4a4260d68f",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-status.json",
+      "v31_sha256": "e94bcdcc4a451cb1a11a0372efe9910d04b60a8cf0ef18a61b4ab47c4c8e067f",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-trace-green.txt",
+      "v31_sha256": "c64b1e064b155d7faefd50e181b1b8a972a99e3068e48afdd51536229b15c775",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-verdict-green.txt",
+      "v31_sha256": "55f08d59c46135c2e12062073eb7d8e0aa6b4ac0ae6814bf6b5e0fc977e65925",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-verdict-red.txt",
+      "v31_sha256": "0aac01b5f645b018beeed050c97931fcdeec1befdad05525f593533712d8f809",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-workflow-green.txt",
+      "v31_sha256": "ae1e92718a79c19325041742b5ca0b4e417479089fa445ac653c8e918cf53ac8",
+      "v3_sha256": null
+    },
+    {
+      "path": "evidence/v31-workflow-red.txt",
+      "v31_sha256": "6b6e5a3424d8e1eedfd78d9f109772e409c42435b3e4a9b6a05f57066bf0226c",
+      "v3_sha256": null
+    },
+    {
+      "path": "revision.py",
+      "v31_sha256": "6d051bbe45c77c4db0937b979964741c15ec685268585301fc88fbf08a7e1b9f",
+      "v3_sha256": "30f422a6cad0184960ecc5fd95d2fb4f5a1391391c1e6dce250925df174451a7"
+    },
+    {
+      "path": "revision_release.py",
+      "v31_sha256": "1f9ea74432b920c98ed6cc4fe59b5ca52447f2f2e43fe8eb2620ac403fe9ff07",
+      "v3_sha256": "9126872f78725a9560432c2311aea15ead062fbce16b0f16e65805edb63b2e77"
+    }
+  ],
+  "compared_to_zip_sha256": "65c134d77cafc7fe66b5d9e0e9ac1b1d072b5e98a59c2968158f02aec7bf78b7",
+  "excluded": [
+    "SHA256SUMS",
+    "evidence/v31-changes.json"
+  ]
+}

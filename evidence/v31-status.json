@@ -1,0 +1,168 @@
+{
+  "base": {
+    "public_commit": "7aecc5f7ffa5ffd7caaf957d019bd53df6c74ea9",
+    "public_run": 46234762243,
+    "public_tree": "88155f57426077baae8a8610891386d09ee70b5f",
+    "v3_archive_sha256": "65c134d77cafc7fe66b5d9e0e9ac1b1d072b5e98a59c2968158f02aec7bf78b7"
+  },
+  "changes_verified": [
+    "Dossier ABI, Android API, exact commit and external SHA-256 must match the CI job.",
+    "Global enforcement and SDK minor/page size are bound at commissioning and each operational startup.",
+    "A crash in the collector during reboot preserves incomplete observations and cannot pass.",
+    "Final summary rejects missing or malformed evidence digests. ARM depends on successful Linux and x86 create-only results."
+  ],
+  "current_runtime_change": {
+    "file": "revision.py",
+    "new_sha256": "6d051bbe45c77c4db0937b979964741c15ec685268585301fc88fbf08a7e1b9f",
+    "old_sha256": "30f422a6cad0184960ecc5fd95d2fb4f5a1391391c1e6dce250925df174451a7",
+    "reason": "Recheck the installed operating-system measurements before any live Bridge credential access."
+  },
+  "demo": {
+    "approval": "real-pty",
+    "attempted_model_calls": 1,
+    "attempted_uploads": 2,
+    "baseline": {
+      "checker_exit_code": 0,
+      "exhaustive": 55,
+      "exhaustive_total": 405,
+      "failures": [
+        {
+          "args": [
+            2,
+            1,
+            5
+          ],
+          "expected": 3,
+          "observed": 2
+        },
+        {
+          "args": [
+            1,
+            -4,
+            5
+          ],
+          "expected": 0,
+          "observed": 1
+        },
+        {
+          "args": [
+            -3,
+            4,
+            2
+          ],
+          "expected": 1,
+          "observed": -3
+        }
+      ],
+      "supplied": 2,
+      "supplied_total": 5
+    },
+    "bridge_receipt_returned": true,
+    "confirmations": 1,
+    "evidence": "evidence/revision",
+    "proposer": "bounded-local-search",
+    "report_sha256": "591230c0e7633396318e25aac7d104b1a6d7e9e0856b020484e5428c02e8aa2e",
+    "same_inode_on_replay": true,
+    "seal_returned_identical": true,
+    "seal_sha256": "a71909710c667f19cfd306c82b5193990731fcfa3d52cb5327dabbe1f8ef6482",
+    "source_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc",
+    "status": "PASS",
+    "transport": "fixture",
+    "verified": {
+      "checker_exit_code": 0,
+      "exhaustive": 405,
+      "exhaustive_total": 405,
+      "supplied": 5,
+      "supplied_total": 5
+    }
+  },
+  "gates": {
+    "ci_publication": "GitHub API rejected the lab blob with HTTP 403 Resource not accessible by integration. Local gh has no login.",
+    "current_arm64_android": "UNVERIFIED",
+    "current_x86_android": "UNVERIFIED",
+    "latest_public_run": 46234762243,
+    "live_android_environment_here": false,
+    "next_action": "Publish this archive from Luna's existing lab login; inspect android-foundation for the exact commit.",
+    "physical_phone": "HOLD",
+    "provider": "nvidia/nemotron-3.5-lightning:free",
+    "public_release_run_observed": false,
+    "real_free_provider_mission": "UNVERIFIED",
+    "scheduled_phone_delivery": "UNVERIFIED for create-only coding"
+  },
+  "legacy": {
+    "android_v2_per_domain": {
+      "exhaustive_passed": 405,
+      "regressions_passed": 27,
+      "worker_passed": 89,
+      "worker_required": 91
+    },
+    "new_legacy_in_place_acceptance": "A genuine alias and the original 91/91 remain mandatory.",
+    "observed_native_errno": "EACCES",
+    "offending_postboot_trace_row": "not retained by v2",
+    "positive_alias_on_v2_android": false
+  },
+  "linux": {
+    "complete_linux_gate": false,
+    "functional_checks": [
+      "PASS ci/verify_evidence.py exit 0",
+      "PASS ci/verify_revision_evidence.py exit 0",
+      "PASS ci/tty_host.py exit 0",
+      "PASS lab.py exit 0",
+      "PASS ci/revision_lab.py demo exit 0",
+      "PASS ci/revision_lab.py tty exit 0"
+    ],
+    "historical_trace_source": {
+      "hashes": {
+        "diagnose": "2861b4a8804bff41f4dc62bdb2d85faea79a144dcb4d8f1ad82d020dd39c44f2",
+        "verify": "e267b185334448b33cc4c700eb3b76dc5e627e210d946ed7a5dc9879dd20f17e"
+      },
+      "job": 141258228567,
+      "run_id": 46234762243
+    },
+    "live_tracing": "Fresh runs denied PTRACE_TRACEME. Historical rows do not satisfy current CI.",
+    "pending_or_failed": [
+      "ci/observe.py",
+      "ci/observe.py diagnose"
+    ],
+    "release_command_exit": 2,
+    "required_suites": {
+      "ci/release_checks.py": 13,
+      "ci/test_harness.py": 22,
+      "ci/test_publish.py": 10,
+      "ci/test_revision.py": 45,
+      "ci/test_revision_alias_host.py": 2,
+      "ci/test_revision_release.py": 36,
+      "ci/test_trace.py": 6,
+      "test_finish.py": 91,
+      "test_native.py": 27
+    },
+    "unit_tests_passed": 252,
+    "unit_tests_required": 252
+  },
+  "platform": "Linux x86_64",
+  "preserved_runtime_sha256": {
+    "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+    "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+    "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+    "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+    "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+    "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+    "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+    "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+    "test_finish.py": "7ba68662b7b2cde201f7f90808415851519a31d99fbd24ccaaadace11984b63e",
+    "test_native.py": "df951e7054e85ca76e02dcb5a101566a5ce1bfcf07eb6fabcfa2a67010832a5f",
+    "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+  },
+  "proof_suite_sha256": "fa8832534147b1dea86802ec7dc1d29c32d9ad93676ae867069a2a1bbea3df42",
+  "python": "3.12.16",
+  "release": "FREEDOM Native v3.1",
+  "runtime_sha256": "41b721e55314db22941535ebd48ed7c403e30ea8b265c067c522361bd01600ae",
+  "uid": 1000,
+  "verification_date_in_Asia_Jakarta": "2026-12-02",
+  "workflow_tests": {
+    "environment": "Linux, Python/PyYAML and Bash, no GitHub runner",
+    "evidence": "evidence/v31-workflow-green.txt",
+    "passed": 6,
+    "required": 6
+  }
+}

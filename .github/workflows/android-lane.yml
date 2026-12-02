@@ -1,0 +1,136 @@
+name: Collect and verify one native Android target
+on:
+  workflow_call:
+    inputs:
+      abi:
+        type: string
+        required: true
+      api:
+        type: string
+        required: true
+    outputs:
+      legacy:
+        value: ${{ jobs.collect.outputs.legacy }}
+      revision:
+        value: ${{ jobs.verify.outputs.revision }}
+      sha256:
+        value: ${{ jobs.collect.outputs.sha256 }}
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+    runs-on: ${{ inputs.abi == 'arm64-v8a' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 75
+    env:
+      FREEDOM_EXPECT_ABI: ${{ inputs.abi }}
+      FREEDOM_EXPECT_API: ${{ inputs.api }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      sha256: ${{ steps.hash.outputs.sha256 }}
+      legacy: ${{ steps.legacy.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify source and select a fixed native target
+        id: target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -S -B ci/pack.py verify
+          test ! -e revision-android.json && test ! -e revision-android.preboot.json && test ! -e legacy-result.txt
+          case "$RUNNER_OS/$RUNNER_ARCH/$FREEDOM_EXPECT_ABI/$FREEDOM_EXPECT_API" in
+            Linux/X64/x86_64/35)
+              echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+              sudo udevadm control --reload-rules
+              sudo udevadm trigger --name-match=kvm
+              printf 'platform=35\nimage_api=35\ntag=google_apis\naccel=\n' >> "$GITHUB_OUTPUT"
+              ;;
+            macOS/ARM64/arm64-v8a/37)
+              test "$(uname -m)" = arm64
+              sdk=$(command -v sdkmanager || true)
+              if [ -z "$sdk" ]; then
+                for tool in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+                  if [ -x "$tool" ]; then sdk="$tool"; break; fi
+                done
+              fi
+              test -x "$sdk" || { echo 'Android SDK manager is unavailable on this host'; exit 1; }
+              "$sdk" --list --channel=0 > "$RUNNER_TEMP/freedom-sdk-list"
+              python3 -I -S -B ci/android_host.py select-arm-sdk < "$RUNNER_TEMP/freedom-sdk-list" | tee -a "$GITHUB_OUTPUT"
+              echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
+              echo 'accel=-accel off' >> "$GITHUB_OUTPUT"
+              echo 'Bounded full-system software emulation on the standard Apple Silicon runner'
+              ;;
+            *) echo 'Unsupported host or requested guest'; exit 1 ;;
+          esac
+      - name: Boot the disposable guest and collect both domains across a reboot
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ steps.target.outputs.platform }}
+          system-image-api-level: ${{ steps.target.outputs.image_api }}
+          target: ${{ steps.target.outputs.tag }}
+          arch: ${{ inputs.abi }}
+          profile: pixel_4
+          emulator-boot-timeout: ${{ inputs.abi == 'arm64-v8a' && '1200' || '360' }}
+          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim ${{ steps.target.outputs.accel }}
+          disable-animations: true
+          script: bash ci/commission.sh collect
+      - name: Retain the independently measured legacy verdict
+        id: legacy
+        shell: bash
+        run: |
+          legacy=$(cat legacy-result.txt)
+          case "$legacy" in pass|fail) ;; *) exit 1 ;; esac
+          echo "verdict=$legacy" >> "$GITHUB_OUTPUT"
+      - name: Hash raw observations, including rejected records
+        if: ${{ always() && hashFiles('revision-android.json') != '' }}
+        id: hash
+        shell: bash
+        run: |
+          sha=$(shasum -a 256 revision-android.json | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "Raw guest dossier SHA-256 $sha"
+      - name: Preserve raw observations
+        if: ${{ always() && steps.hash.outcome == 'success' }}
+        id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: revision-android-${{ inputs.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: revision-android.json
+          if-no-files-found: error
+          retention-days: 7
+  verify:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.check.outputs.revision }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require one specific artifact from this collector
+        env:
+          ID: ${{ needs.collect.outputs.artifact_id }}
+        run: '[[ "$ID" =~ ^[1-9][0-9]*$ ]]'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: ${{ needs.collect.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/freedom-guest-evidence
+      - name: Independently verify the recorded Android target on Linux
+        id: check
+        working-directory: ${{ runner.temp }}/freedom-guest-evidence
+        env:
+          FREEDOM_EXPECT_ABI: ${{ inputs.abi }}
+          FREEDOM_EXPECT_API: ${{ inputs.api }}
+          FREEDOM_EVIDENCE_SHA256: ${{ needs.collect.outputs.sha256 }}
+        run: |
+          test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -S -B "$GITHUB_WORKSPACE/revision_release.py" check-android
+          echo 'revision=pass' >> "$GITHUB_OUTPUT"

@@ -1,0 +1,66 @@
+test_failed_reboot_retains_observations_and_stops (__main__.Harness.test_failed_reboot_retains_observations_and_stops) ... ERROR
+test_abrupt_exit_during_reboot_preserves_preboot_checkpoint (__main__.Harness.test_abrupt_exit_during_reboot_preserves_preboot_checkpoint) ... ERROR
+test_reboot_requires_an_observed_counter_increase (__main__.Harness.test_reboot_requires_an_observed_counter_increase) ... FREEDOM_HOST_BOOT {"before": 1, "after": 1, "increase_observed": false}
+FAIL
+test_arm_reboot_allows_bounded_software_boot_and_sends_one_request (__main__.Harness.test_arm_reboot_allows_bounded_software_boot_and_sends_one_request) ... FAIL
+
+======================================================================
+ERROR: test_failed_reboot_retains_observations_and_stops (__main__.Harness.test_failed_reboot_retains_observations_and_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 131, in test_failed_reboot_retains_observations_and_stops
+    self.check_lost_reboot(RuntimeError("fixture reconnect timeout"),"revision-android.json")
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 119, in check_lost_reboot
+    self.assertEqual(host.main(save_raw=True),1)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/native_v31/ci/android_host.py", line 194, in main
+    if stage=="post":boot=emu.reboot()
+                          ^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+RuntimeError: fixture reconnect timeout
+
+======================================================================
+ERROR: test_abrupt_exit_during_reboot_preserves_preboot_checkpoint (__main__.Harness.test_abrupt_exit_during_reboot_preserves_preboot_checkpoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 133, in test_abrupt_exit_during_reboot_preserves_preboot_checkpoint
+    self.check_lost_reboot(SystemExit(73),"revision-android.preboot.json")
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 120, in check_lost_reboot
+    dossier=json.loads(Path(filename).read_bytes())
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'revision-android.preboot.json'
+
+======================================================================
+FAIL: test_reboot_requires_an_observed_counter_increase (__main__.Harness.test_reboot_requires_an_observed_counter_increase)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 142, in test_reboot_requires_an_observed_counter_increase
+    with self.assertRaisesRegex(RuntimeError,"boot_timeout"):host.Emulator.reboot(device)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_arm_reboot_allows_bounded_software_boot_and_sends_one_request (__main__.Harness.test_arm_reboot_allows_bounded_software_boot_and_sends_one_request)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 157, in test_arm_reboot_allows_bounded_software_boot_and_sends_one_request
+    self.assertTrue(1000<waits[0]<=1200)
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.016s
+
+FAILED (failures=2, errors=2)

@@ -1,0 +1,82 @@
+test_ci_refuses_x86_data_on_arm_job (__main__.Dossier.test_ci_refuses_x86_data_on_arm_job) ... FAIL
+test_ci_refuses_wrong_api_even_with_matching_abi (__main__.Dossier.test_ci_refuses_wrong_api_even_with_matching_abi) ... FAIL
+test_ci_refuses_another_commit (__main__.Dossier.test_ci_refuses_another_commit) ... FAIL
+test_ci_refuses_replaced_artifact (__main__.Dossier.test_ci_refuses_replaced_artifact) ... FAIL
+test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) ... 
+  test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='GITHUB_SHA') ... FAIL
+  test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EXPECT_ABI') ... FAIL
+  test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EXPECT_API') ... FAIL
+  test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EVIDENCE_SHA256') ... FAIL
+
+======================================================================
+FAIL: test_ci_refuses_x86_data_on_arm_job (__main__.Dossier.test_ci_refuses_x86_data_on_arm_job)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 98, in test_ci_refuses_x86_data_on_arm_job
+    self.assertNotEqual(p.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_refuses_wrong_api_even_with_matching_abi (__main__.Dossier.test_ci_refuses_wrong_api_even_with_matching_abi)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 101, in test_ci_refuses_wrong_api_even_with_matching_abi
+    self.assertNotEqual(p.returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_refuses_another_commit (__main__.Dossier.test_ci_refuses_another_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 103, in test_ci_refuses_another_commit
+    self.assertNotEqual(self.publish_check(self.x,changed=dict(GITHUB_SHA="c"*40)).returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_refuses_replaced_artifact (__main__.Dossier.test_ci_refuses_replaced_artifact)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 105, in test_ci_refuses_replaced_artifact
+    self.assertNotEqual(self.publish_check(self.x,changed=dict(FREEDOM_EVIDENCE_SHA256="1"*64)).returncode,0)
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='GITHUB_SHA')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 108, in test_ci_requires_explicit_context
+    with self.subTest(key=key):self.assertNotEqual(self.publish_check(self.x,absent=[key]).returncode,0)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EXPECT_ABI')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 108, in test_ci_requires_explicit_context
+    with self.subTest(key=key):self.assertNotEqual(self.publish_check(self.x,absent=[key]).returncode,0)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EXPECT_API')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 108, in test_ci_requires_explicit_context
+    with self.subTest(key=key):self.assertNotEqual(self.publish_check(self.x,absent=[key]).returncode,0)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+======================================================================
+FAIL: test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) (key='FREEDOM_EVIDENCE_SHA256')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 108, in test_ci_requires_explicit_context
+    with self.subTest(key=key):self.assertNotEqual(self.publish_check(self.x,absent=[key]).returncode,0)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.217s
+
+FAILED (failures=8)

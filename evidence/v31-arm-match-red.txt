@@ -1,0 +1,26 @@
+test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) ... 
+  test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) (change={'sdk_minor': '0'}) ... FAIL
+  test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) (change={'page_bytes': 4096}) ... FAIL
+
+======================================================================
+FAIL: test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) (change={'sdk_minor': '0'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 158, in test_installer_rejects_different_arm_minor_or_page_size
+    with self.subTest(change=change),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) (change={'page_bytes': 4096})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 158, in test_installer_rejects_different_arm_minor_or_page_size
+    with self.subTest(change=change),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.806s
+
+FAILED (failures=2)

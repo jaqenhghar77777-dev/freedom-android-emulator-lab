@@ -1,0 +1,14 @@
+test_failed_final_write_never_publishes_partial_dossier (__main__.Harness.test_failed_final_write_never_publishes_partial_dossier) ... FAIL
+
+======================================================================
+FAIL: test_failed_final_write_never_publishes_partial_dossier (__main__.Harness.test_failed_final_write_never_publishes_partial_dossier)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_harness.py", line 141, in test_failed_final_write_never_publishes_partial_dossier
+    self.assertFalse(target.exists())
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)

@@ -1,0 +1,46 @@
+test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) ... 
+  test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_before', label='Permissive') ... FAIL
+  test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_before', label=None) ... FAIL
+  test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_after', label='Permissive') ... FAIL
+  test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_after', label=None) ... FAIL
+
+======================================================================
+FAIL: test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_before', label='Permissive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 143, in test_permissive_or_absent_selinux_observation_is_a_hold
+    with self.subTest(field=field,label=label),self.assertRaises(fs.Stop):release.check_android(d)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_before', label=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 143, in test_permissive_or_absent_selinux_observation_is_a_hold
+    with self.subTest(field=field,label=label),self.assertRaises(fs.Stop):release.check_android(d)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_after', label='Permissive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 143, in test_permissive_or_absent_selinux_observation_is_a_hold
+    with self.subTest(field=field,label=label),self.assertRaises(fs.Stop):release.check_android(d)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) (field='selinux_after', label=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v31/ci/test_revision_release.py", line 143, in test_permissive_or_absent_selinux_observation_is_a_hold
+    with self.subTest(field=field,label=label),self.assertRaises(fs.Stop):release.check_android(d)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.853s
+
+FAILED (failures=4)

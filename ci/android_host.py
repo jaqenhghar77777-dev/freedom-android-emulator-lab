@@ -18,6 +18,7 @@ D=H+"/freedom-finish-lab"
 PKG="com.termux"
 ACT=PKG+"/.app.TermuxActivity"
 FILES=("custody.py","checker.py","worker.py","phone.py","scheduled.sh","lab.py","prove_proposal.py","test_finish.py","test_native.py",
+       "revision.py","revision-job.sh","ci/revision_lab.py","ci/test_revision.py","ci/suite_run.py",
        "commission.py","ci/bridge_v10_reference.py","ci/reboot_probe.py","ci/observe.py","ci/native_phase.py")
 PHASES=tuple(lane+"-"+stage for stage in phase.STEPS for lane in ("runas","app"))
 
@@ -55,7 +56,7 @@ def safe_dialog(raw):
     return None
 
 def read_phase(raw,name,nonce):
-    require(len(raw)<=32000,"oversized_result")
+    require(len(raw)<=131072,"oversized_result")
     record=json.loads(raw)
     require(record["phase"]==name and record["session"]==nonce,"foreign_or_stale_phase")
     lane,stage=name.split("-")
@@ -77,6 +78,19 @@ def matching_denial(lines,probe,domain):
             return fields
     return None
 
+def arm_packages(catalog):
+    """Select complete build-tool identifiers from the official stable sdkmanager output."""
+    packages = {line.split("|", 1)[0].strip() for line in catalog.splitlines() if "|" in line}
+    versions = ("37", "37.0", "37.1", "37.2")
+    platform = next((v for v in versions if "platforms;android-" + v in packages), None)
+    require(platform is not None, "stable_api37_platform_unavailable")
+    for version in versions:
+        for tag in ("google_apis", "google_apis_ps16k"):
+            package = f"system-images;android-{version};{tag};arm64-v8a"
+            if package in packages:
+                return dict(platform=platform, image_api=version, tag=tag)
+    raise RuntimeError("stable_api37_arm64_google_apis_image_unavailable")
+
 class Emulator:
     def __init__(self):
         require(os.environ.get("GITHUB_ACTIONS")=="true" and
@@ -94,6 +108,9 @@ class Emulator:
                 and any(x in fp for x in ("generic","sdk_gphone","emulator"))
                 and self.shell("id","-u").stdout.strip()==b"2000" and
                 int(self.shell("run-as",PKG,"id","-u").stdout.strip())>=10000,"disposable_identity_failed")
+        enforcement=self.shell("/system/bin/getenforce").stdout.decode("ascii").strip()
+        require(enforcement=="Enforcing","disposable_selinux_not_enforcing")
+        return enforcement
     def stage(self,nonce,alias):
         self.shell("run-as "+PKG+" sh -c 'umask 077 && mkdir "+D+" && mkdir "+D+"/ci'")
         def put(path,raw,executable=False):
@@ -122,8 +139,9 @@ class Emulator:
     def run(self,name,nonce):
         require(name in PHASES,"unregistered_phase")
         path=D+"/start-"+name
+        software_arm=os.environ.get("FREEDOM_EXPECT_ABI")=="arm64-v8a"
         if name.startswith("runas-"):
-            proc=self.shell("run-as",PKG,P+"/bin/sh",path,check=False,timeout=480)
+            proc=self.shell("run-as",PKG,P+"/bin/sh",path,check=False,timeout=1000 if software_arm else 480)
             if proc.returncode:print("RUNAS EXIT",proc.returncode,proc.stderr.decode(errors="replace")[-400:],flush=True)
         else:
             self.foreground()
@@ -132,7 +150,8 @@ class Emulator:
             self.shell("input","text","sh%s"+path)
             require(focus(self.shell("dumpsys","window").stdout.decode(errors="replace")),"focus_changed")
             self.shell("input","keyevent","66")
-        deadline=time.monotonic()+(440 if name.startswith("app-") else 8)
+        terminal_budget=1000 if software_arm else 440
+        deadline=time.monotonic()+(terminal_budget if name.startswith("app-") else 8)
         while True:
             p=self.adb("exec-out","run-as",PKG,"cat",D+"/"+name+".json",check=False)
             if p.returncode==0 and p.stdout.startswith(b"{"):
@@ -149,43 +168,80 @@ class Emulator:
             require(time.monotonic()<deadline,"phase_result_unavailable_"+name)
             time.sleep(2)
     def reboot(self):
-        self.guard()
+        before_enforcement=self.guard()
+        deadline=time.monotonic()+(1200 if self.prop("ro.product.cpu.abi")=="arm64-v8a" else 260)
+        def remaining():
+            left=deadline-time.monotonic()
+            require(left>0,"boot_timeout")
+            return left
         def boot_count():
-            raw=self.shell("settings","get","global","boot_count",check=False).stdout.strip()
+            raw=self.shell("settings","get","global","boot_count",check=False,timeout=min(15,remaining())).stdout.strip()
             return int(raw) if re.fullmatch(rb"[0-9]{1,9}",raw) else None
         before=boot_count()
-        self.adb("reboot");self.adb("wait-for-device",timeout=100)
-        for _ in range(80):
-            if self.prop("sys.boot_completed")=="1" and (before is None or (boot_count() or 0)>before):break
-            time.sleep(2)
-        require(self.prop("sys.boot_completed")=="1","boot_timeout")
-        self.guard()
-        after=boot_count()
+        self.adb("reboot",timeout=min(30,remaining()))
+        self.adb("wait-for-device",timeout=remaining())
+        while True:
+            try:
+                ready=self.shell("getprop","sys.boot_completed",check=False,timeout=min(15,remaining())).stdout.strip()==b"1"
+                after=boot_count() if ready else None
+                if ready and (before is None or (after is not None and after>before)):break
+            except subprocess.TimeoutExpired:
+                pass
+            time.sleep(min(2,remaining()))
+        after_enforcement=self.guard()
         print("FREEDOM_HOST_BOOT "+json.dumps({"before":before,"after":after,
               "increase_observed":before is not None and after is not None and after>before}),flush=True)
         self.shell("wm","dismiss-keyguard",check=False)
+        return dict(before=before,after=after,selinux_before=before_enforcement,selinux_after=after_enforcement)
 
-def main():
+def write_dossier_once(path,data):
+    # Each public CI job has one collector. Consumers only recognize the final name.
+    pending=path.with_name(path.name+".pending")
+    with pending.open("xb") as stream:
+        stream.write(data);stream.flush();os.fsync(stream.fileno())
+    require(not os.path.lexists(path),"occupied_dossier")
+    os.rename(pending,path)
+    directory=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY)
+    try:os.fsync(directory)
+    finally:os.close(directory)
+
+def main(*,save_raw=False):
     require(sys.argv[1:]==["stage-b-record"],"fixed_input_required")
     emu=Emulator();nonce=secrets.token_hex(16)
     alias=Path("stage-b-record").read_bytes()
     require(len(alias)<=16000,"oversized_stage_b")
     emu.stage(nonce,alias)
-    complete=True; attestations={}; probes=[]
+    complete=True; attestations={}; probes=[]; records={};boot={};errors={}
+    write_evidence=save_raw and os.environ.get("GITHUB_ACTIONS")=="true" and bool(os.environ.get("GITHUB_SHA"))
+    def save(filename,phase_errors):
+        import revision_release as release
+        dossier=release.android_dossier(nonce,records,boot,os.environ["GITHUB_SHA"],alias.decode("ascii"),phase_errors)
+        write_dossier_once(Path(filename),phase.fs.wire(dossier))
     for stage in ("pre","post"):
-        if stage=="post":emu.reboot()
+        if stage=="post":
+            if write_evidence:save("revision-android.preboot.json",dict(errors,reboot="postboot_not_observed"))
+            try:boot=emu.reboot()
+            except (RuntimeError,ValueError,OSError,subprocess.SubprocessError) as exc:
+                complete=False
+                errors["reboot"]=(type(exc).__name__+" "+str(exc))[-650:]
+                print("FREEDOM_PHASE_BLOCKED "+json.dumps(dict(phase="reboot",error=errors["reboot"])),flush=True)
+                break
         for lane in ("runas","app"):
             name=lane+"-"+stage
             try:
                 result=emu.run(name,nonce)
+                records[name]=result
                 print("FREEDOM_PHASE "+json.dumps(result,sort_keys=True),flush=True)
-                complete=complete and result["passed"]
+                required=("alias","suite","regressions","demo","trace","prepare") if stage=="pre" else ("reboot","commission")
+                legacy_ok=all(result["steps"][key]["passed"] is True for key in required)
+                complete=complete and legacy_ok
                 if stage=="pre":probes.append((lane,result["identity"]["domain"],result["steps"]["alias"]))
-                if stage=="post" and result["passed"]:
+                if stage=="post" and legacy_ok:
                     attestations[lane]=result["steps"]["commission"]["attestation"]
             except (RuntimeError,ValueError,KeyError,TypeError,phase.fs.Stop,OSError,subprocess.SubprocessError) as exc:
                 complete=False
-                print("FREEDOM_PHASE_BLOCKED "+json.dumps({"phase":name,"error":str(exc)[-650:]}),flush=True)
+                errors[name]=str(exc)[-650:]
+                print("FREEDOM_PHASE_BLOCKED "+json.dumps({"phase":name,"error":errors[name]}),flush=True)
         if stage=="pre":
             try:
                 logs=emu.adb("logcat","-b","all","-d","-t","2500",check=False,timeout=15)
@@ -198,6 +254,14 @@ def main():
     if complete:
         for lane,record in attestations.items():
             print("FREEDOM_COMMISSION_"+lane.upper()+" "+phase.fs.wire(record).decode().strip(),flush=True)
+    # Save the raw observations for separate, strict release decisions. The old
+    # in-place gate still uses its own return code and the unmodified Stage B.
+    if write_evidence:save("revision-android.json",errors)
     return 0 if complete else 1
 if __name__=="__main__":
-    sys.exit(main())
+    if sys.argv[1:]==["select-arm-sdk"]:
+        catalog=sys.stdin.buffer.read(4_000_001)
+        require(len(catalog)<=4_000_000,"oversized_catalog")
+        for key,value in arm_packages(catalog.decode("utf-8")).items(): print(f"{key}={value}")
+    else:
+        sys.exit(main(save_raw=True))

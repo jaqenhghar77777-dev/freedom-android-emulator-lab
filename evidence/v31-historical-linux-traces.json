@@ -1,0 +1,34 @@
+{
+  "provenance": "Historical GitHub Actions captures from Native v2; not a v3.1 run.",
+  "run_id": 46234762243,
+  "job_id": 141258228567,
+  "commit": "7aecc5f7ffa5ffd7caaf957d019bd53df6c74ea9",
+  "captures": [
+    {
+      "observer": "unprivileged-strace",
+      "mode": "verify",
+      "startup_through_exit": true,
+      "execve": 1,
+      "network_syscalls": 0,
+      "unexpected_children": 0,
+      "trace_sha256": "e267b185334448b33cc4c700eb3b76dc5e627e210d946ed7a5dc9879dd20f17e",
+      "trace": [
+        "2581  execve(\"/usr/bin/python3\", [\"/usr/bin/python3\", \"-I\", \"-S\", \"-B\", \"/home/runner/work/freedom-android-emulator-lab/freedom-android-emulator-lab/checker.py\"], 0x7ffdda288e00 /* 1 var */) = 0",
+        "2581  exit_group(0)                     = ?"
+      ]
+    },
+    {
+      "observer": "unprivileged-strace",
+      "mode": "diagnose",
+      "startup_through_exit": true,
+      "execve": 1,
+      "network_syscalls": 0,
+      "unexpected_children": 0,
+      "trace_sha256": "2861b4a8804bff41f4dc62bdb2d85faea79a144dcb4d8f1ad82d020dd39c44f2",
+      "trace": [
+        "2585  execve(\"/usr/bin/python3\", [\"/usr/bin/python3\", \"-I\", \"-S\", \"-B\", \"/home/runner/work/freedom-android-emulator-lab/freedom-android-emulator-lab/checker.py\", \"diagnose\"], 0x7fffcba65078 /* 1 var */) = 0",
+        "2585  exit_group(0)                     = ?"
+      ]
+    }
+  ]
+}

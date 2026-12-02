@@ -1,0 +1,103 @@
+test_battery_deferral (__main__.Mission.test_battery_deferral) ... ok
+test_concurrent_lock_excludes_other_worker (__main__.Mission.test_concurrent_lock_excludes_other_worker) ... ok
+test_crash_after_provider_claim_is_unknown (__main__.Mission.test_crash_after_provider_claim_is_unknown) ... ok
+test_dangling_symlink_rejected_at_open (__main__.Mission.test_dangling_symlink_rejected_at_open) ... ok
+test_declined_review_can_reopen_identical_seed (__main__.Mission.test_declined_review_can_reopen_identical_seed) ... ok
+test_existing_directory_and_fifo (__main__.Mission.test_existing_directory_and_fifo) ... ok
+test_expired_no_inference (__main__.Mission.test_expired_no_inference) ... ok
+test_forbidden_proposal_abstains (__main__.Mission.test_forbidden_proposal_abstains) ... ok
+test_foreign_journal_not_adopted (__main__.Mission.test_foreign_journal_not_adopted) ... ok
+test_foreign_outbox_is_never_overwritten (__main__.Mission.test_foreign_outbox_is_never_overwritten) ... ok
+test_foreign_v1_grant_not_adopted (__main__.Mission.test_foreign_v1_grant_not_adopted) ... ok
+test_free_or_quota_gate (__main__.Mission.test_free_or_quota_gate) ... ok
+test_incorrect_proposal_fails_without_file (__main__.Mission.test_incorrect_proposal_fails_without_file) ... ok
+test_local_tty_and_explicit_consent (__main__.Mission.test_local_tty_and_explicit_consent) ... ok
+test_lost_delivery_ack_and_replay (__main__.Mission.test_lost_delivery_ack_and_replay) ... ok
+test_namespace_disjoint_both_ways (__main__.Mission.test_namespace_disjoint_both_ways) ... ok
+test_no_effect_before_grant (__main__.Mission.test_no_effect_before_grant) ... ok
+test_occupied_after_precheck (__main__.Mission.test_occupied_after_precheck) ... ok
+test_occupied_normal_file_untouched (__main__.Mission.test_occupied_normal_file_untouched) ... ok
+test_output_is_actual_committed_bytes (__main__.Mission.test_output_is_actual_committed_bytes) ... ok
+test_post_commit_bytes_checked_again (__main__.Mission.test_post_commit_bytes_checked_again) ... ok
+test_redelivery_after_lost_workspace_no_reexecution (__main__.Mission.test_redelivery_after_lost_workspace_no_reexecution) ... ok
+test_rehashed_wrong_report_shape_rejected (__main__.Mission.test_rehashed_wrong_report_shape_rejected) ... ok
+test_remote_withdrawal_before_inference (__main__.Mission.test_remote_withdrawal_before_inference) ... ok
+test_scope_identifies_both_mailbox_outputs (__main__.Mission.test_scope_identifies_both_mailbox_outputs) ... ERROR
+test_short_write_quarantines (__main__.Mission.test_short_write_quarantines) ... FAIL
+test_sigkill_claim (__main__.Mission.test_sigkill_claim) ... ok
+test_sigkill_opened (__main__.Mission.test_sigkill_opened) ... ok
+test_sigkill_sealed (__main__.Mission.test_sigkill_sealed) ... ok
+test_sigkill_verified (__main__.Mission.test_sigkill_verified) ... ok
+test_sigkill_written (__main__.Mission.test_sigkill_written) ... ok
+test_symlink_destination_preserves_both_names (__main__.Mission.test_symlink_destination_preserves_both_names) ... ok
+test_tampered_raw_input_no_model (__main__.Mission.test_tampered_raw_input_no_model) ... ok
+test_uncertain_provider_and_local_task_drift (__main__.Mission.test_uncertain_provider_and_local_task_drift) ... FAIL
+test_uncertain_provider_and_withdrawn_task (__main__.Mission.test_uncertain_provider_and_withdrawn_task) ... FAIL
+test_unstable_grant_directory_blocks_provider (__main__.Mission.test_unstable_grant_directory_blocks_provider) ... FAIL
+test_unstable_seal_directory_blocks_upload (__main__.Mission.test_unstable_seal_directory_blocks_upload) ... FAIL
+test_wrong_grant_mode (__main__.Mission.test_wrong_grant_mode) ... ok
+
+======================================================================
+ERROR: test_scope_identifies_both_mailbox_outputs (__main__.Mission.test_scope_identifies_both_mailbox_outputs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 50, in test_scope_identifies_both_mailbox_outputs
+    self.assertEqual(s["report"],self.box.outbox);self.assertEqual(s["inference_receipt"],"outbox/v10-"+self.tid+".json")
+                                                                   ~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'inference_receipt'
+
+======================================================================
+FAIL: test_short_write_quarantines (__main__.Mission.test_short_write_quarantines)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 105, in test_short_write_quarantines
+    with mock.patch.object(os,"write",return_value=1):self.assertEqual(self.offline()["status"],"OUTCOME_UNKNOWN")
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'FAIL' != 'OUTCOME_UNKNOWN'
+- FAIL
++ OUTCOME_UNKNOWN
+
+
+======================================================================
+FAIL: test_uncertain_provider_and_local_task_drift (__main__.Mission.test_uncertain_provider_and_local_task_drift)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 133, in test_uncertain_provider_and_local_task_drift
+    self.assertEqual(fs.decode(self.tick())["report"]["status"],"OUTCOME_UNKNOWN")
+AssertionError: 'FAIL' != 'OUTCOME_UNKNOWN'
+- FAIL
++ OUTCOME_UNKNOWN
+
+
+======================================================================
+FAIL: test_uncertain_provider_and_withdrawn_task (__main__.Mission.test_uncertain_provider_and_withdrawn_task)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 128, in test_uncertain_provider_and_withdrawn_task
+    self.assertEqual(fs.decode(self.tick())["report"]["status"],"OUTCOME_UNKNOWN");self.assertEqual(self.box.posts,1)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ABSTAIN' != 'OUTCOME_UNKNOWN'
+- ABSTAIN
++ OUTCOME_UNKNOWN
+
+
+======================================================================
+FAIL: test_unstable_grant_directory_blocks_provider (__main__.Mission.test_unstable_grant_directory_blocks_provider)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 164, in test_unstable_grant_directory_blocks_provider
+    self.assertEqual(self.box.posts,0)
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_unstable_seal_directory_blocks_upload (__main__.Mission.test_unstable_seal_directory_blocks_upload)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_revision.py", line 169, in test_unstable_seal_directory_blocks_upload
+    self.assertEqual(self.box.puts,0)
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 38 tests in 2.044s
+
+FAILED (failures=5, errors=1)

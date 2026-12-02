@@ -1,0 +1,166 @@
+test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) ... 
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '89999  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(1)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/other-checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 socket(AF_INET, SOCK_STREAM, 0) = -1 EACCES', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 clone() = 5', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 --- SIGCHLD {si_signo=SIGCHLD} ---', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 <... socket resumed>) = 3', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 +++ killed by SIGKILL +++', '5467  exit_group(0)                     = ?']) ... ERROR
+  test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 exit_group(0) = ? extra', '5467  exit_group(0)                     = ?']) ... ERROR
+test_offending_row_and_original_bytes_survive (__main__.Trace.test_offending_row_and_original_bytes_survive) ... ERROR
+test_same_pid_terminal_signal_keeps_evidence (__main__.Trace.test_same_pid_terminal_signal_keeps_evidence) ... ERROR
+test_saved_successful_android_capture (__main__.Trace.test_saved_successful_android_capture) ... ERROR
+test_wrong_requested_mode_and_truncated_data (__main__.Trace.test_wrong_requested_mode_and_truncated_data) ... ERROR
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '89999  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(1)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/other-checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 socket(AF_INET, SOCK_STREAM, 0) = -1 EACCES', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 clone() = 5', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 --- SIGCHLD {si_signo=SIGCHLD} ---', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 <... socket resumed>) = 3', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 +++ killed by SIGKILL +++', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_invalid_frames_never_grant (__main__.Trace.test_invalid_frames_never_grant) (rows=['5467  execve("/data/data/com.termux/files/usr/bin/python", ["/data/data/com.termux/files/usr/bin/python", "-I", "-S", "-B", "/data/data/com.termux/files/home/freedom-finish-lab/checker.py"], 0x7ffee2fca6a0 /* 1 var */) = 0', '5467 exit_group(0) = ? extra', '5467  exit_group(0)                     = ?'])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 41, in test_invalid_frames_never_grant
+    with self.subTest(rows=rows),self.assertRaises(observe.TraceRejected):observe.parse_trace(wire(rows),ARGV)
+                                                   ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_offending_row_and_original_bytes_survive (__main__.Trace.test_offending_row_and_original_bytes_survive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 26, in test_offending_row_and_original_bytes_survive
+    with self.assertRaises(observe.TraceRejected) as failed:observe.parse_trace(wire(lines),ARGV)
+                           ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+======================================================================
+ERROR: test_same_pid_terminal_signal_keeps_evidence (__main__.Trace.test_same_pid_terminal_signal_keeps_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 31, in test_same_pid_terminal_signal_keeps_evidence
+    info=observe.parse_trace(wire([ROWS[0],PID+" --- SIGWINCH {si_signo=SIGWINCH, si_code=SI_KERNEL} ---",ROWS[1]]),ARGV)
+         ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'parse_trace'
+
+======================================================================
+ERROR: test_saved_successful_android_capture (__main__.Trace.test_saved_successful_android_capture)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 20, in test_saved_successful_android_capture
+    rec=observe.parse_trace(wire(ROWS),ARGV)
+        ^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'parse_trace'
+
+======================================================================
+ERROR: test_wrong_requested_mode_and_truncated_data (__main__.Trace.test_wrong_requested_mode_and_truncated_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v3/ci/test_trace.py", line 44, in test_wrong_requested_mode_and_truncated_data
+    with self.assertRaises(observe.TraceRejected):observe.parse_trace(data,args)
+                           ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'observe' has no attribute 'TraceRejected'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (errors=16)

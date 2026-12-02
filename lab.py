@@ -67,11 +67,11 @@ def disposable():
     return None
 
 class Mailbox:
-    def __init__(self,base,tid,answer=GOOD):
+    def __init__(self,base,tid,answer=GOOD,make_task=w.envelope):
         self.tid=tid;self.answer=answer;self.posts=0;self.puts=0;self.free=True;self.battery=True
         self.ambiguous=False;self.down=False;self.paid=False;self.crash_inference=False
         self.inbox="inbox/"+tid+".json";self.outbox="outbox/"+tid+".json"
-        self.objects={self.inbox:fs.wire(w.envelope(tid))}
+        self.objects={self.inbox:fs.wire(make_task(tid))}
         v=base/"v1";v.mkdir(mode=0o700);app=v/"app";app.mkdir(mode=0o700)
         src=app/"bridge.py";shutil.copyfile(KIT/"ci/bridge_v10_reference.py",src);src.chmod(0o700)
         with mock.patch.object(phone,"V1",v): self.b=phone.pinned_bridge()
