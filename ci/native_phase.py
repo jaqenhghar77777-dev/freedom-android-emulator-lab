@@ -125,14 +125,21 @@ def main(args):
         name=args[0]
         fs.atomic_new(fd,name+".started",nonce.encode())
         record={"phase":name,"session":nonce,"passed":False,"steps":{}}
+        stage="identity"
         try:
             identity=commission.revision_identity()
             record["identity"]=identity
+            stage="domain"
             check_domain(lane,identity)
+            stage="steps"
             record["steps"]=evaluate(phase)
             record["passed"]=all(v.get("passed") is True for v in record["steps"].values())
-        except (fs.Stop,OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
+        except revision.PlatformRefusal as exc:
+            record["error"]=str(exc)
+            record["diagnostic"]=exc.diagnostic
+        except (fs.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
             record["error"]=(type(exc).__name__+" "+str(exc))[-500:]
+            record["diagnostic"]={"stage":stage,"exception":type(exc).__name__}
         fs.atomic_new(fd,name+".json",fs.wire(record))
         return 0 if record["passed"] else 1
 if __name__=="__main__":

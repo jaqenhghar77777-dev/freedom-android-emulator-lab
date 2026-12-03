@@ -107,7 +107,8 @@ class Dossier(unittest.TestCase):
                 if argv==["/system/bin/getenforce"]:return observed["selinux"]+"\n"
                 self.assertEqual(argv[0],"/system/bin/getprop")
                 return {"ro.product.cpu.abi":observed["abi"],"ro.build.version.sdk":observed["api"],
-                        "ro.build.version.sdk_minor":observed["sdk_minor"],"ro.kernel.qemu":str(int(observed["emulator"]))}[argv[1]]+"\n"
+                        "ro.build.version.sdk_minor":observed["sdk_minor"],"ro.build.version.sdk_full":"",
+                        "ro.boot.qemu":"","ro.kernel.qemu":str(int(observed["emulator"]))}[argv[1]]+"\n"
             stack.enter_context(mock.patch.object(subprocess,"check_output",side_effect=operating_system))
             bridge=stack.enter_context(mock.patch.object(rev.phone,"pinned_bridge"))
             token=stack.enter_context(mock.patch.object(rev.phone,"token",return_value="fixture"))
@@ -130,7 +131,7 @@ class Dossier(unittest.TestCase):
         arm=copy.deepcopy(self.a)
         for r in arm["phases"].values():r["identity"]["api"]="36"
         with self.assertRaises(fs.Stop):
-            release.compatibility(self.l,self.x,arm,arm["phases"]["app-pre"]["identity"])
+            release.compatibility(self.l,self.x,arm,dict(arm["phases"]["app-pre"]["identity"],emulator=False))
     def test_export_relative_to_the_callers_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             cwd=Path(tmp)/"launch";cwd.mkdir()
@@ -171,6 +172,11 @@ class Dossier(unittest.TestCase):
     def test_denial_is_a_distinct_capability_and_original_suite_is_red(self):
         result=release.check_android(self.device);self.assertEqual(set(result["aliases"].values()),{"fixture_denied"})
         self.assertFalse(self.pre["suite"]["passed"]);self.assertEqual(self.pre["suite"]["ok"],89)
+    def test_independent_verifier_rejects_guest_error_in_an_otherwise_complete_phase(self):
+        for key in ("error","diagnostic"):
+            d=copy.deepcopy(self.x)
+            d["phases"]["app-pre"][key]="fixture"
+            with self.subTest(key=key),self.assertRaises(fs.Stop):release.check_android(d)
     def test_two_labels_are_not_two_passes(self):
         self.pre["suite"].update(ok=91,passed=True);self.blocked()
     def test_other_legacy_failure_blocks(self):
@@ -208,18 +214,25 @@ class Dossier(unittest.TestCase):
     def test_original_stage_b_unrelated_error_is_a_hold(self):
         self.device["stage_b"]=self.device["stage_b"].replace("EACCES","EPERM");self.blocked()
     def test_authenticated_same_release_and_distinct_target_required(self):
-        target=self.a["phases"]["app-pre"]["identity"]
+        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
         release.compatibility(self.l,self.x,self.a,target)
         for linux_d,x,arm,t in [(self.l,self.x,self.x,target),(self.l,self.x,self.a,dict(target,api="35")),
                                 (dict(self.l,commit="f"*40),self.x,self.a,target),(dict(self.l,proof="a"*64),self.x,self.a,target)]:
             with self.subTest(t=t),self.assertRaises(fs.Stop):release.compatibility(linux_d,x,arm,t)
+    def test_install_target_with_emulator_or_unobserved_indicator_is_refused(self):
+        target=dict(self.a["phases"]["app-pre"]["identity"])
+        for value in (True,None,0,"0"):
+            with self.subTest(value=value),self.assertRaises(fs.Stop):
+                release.compatibility(self.l,self.x,self.a,dict(target,emulator=value))
+        del target["emulator"]
+        with self.assertRaises(fs.Stop):release.compatibility(self.l,self.x,self.a,target)
     def test_installer_rejects_different_arm_minor_or_page_size(self):
-        arm=self.a["phases"]["app-pre"]["identity"]
+        arm=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
         for change in (dict(sdk_minor="0"),dict(page_bytes=4096)):
             with self.subTest(change=change),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
                 release.compatibility(self.l,self.x,self.a,dict(arm,**change))
     def test_installer_rejects_permissive_and_unobserved_target(self):
-        arm=self.a["phases"]["app-pre"]["identity"]
+        arm=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
         for value in ("Permissive","Disabled",None):
             with self.subTest(value=value),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
                 release.compatibility(self.l,self.x,self.a,dict(arm,selinux=value))
@@ -231,7 +244,7 @@ class Dossier(unittest.TestCase):
             p=Path(tmp)/"d.json";raw=fs.wire(self.device);p.write_bytes(raw)
             with self.assertRaises((fs.Stop,KeyError)):install.read_attestation(p,fs.sha(raw))
     def test_install_interruption_leaves_the_live_name_unused(self):
-        target=self.a["phases"]["app-pre"]["identity"];pins=["1"*64,"2"*64,"3"*64]
+        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False);pins=["1"*64,"2"*64,"3"*64]
         with tempfile.TemporaryDirectory() as tmp,fs.root(Path(tmp)) as parent:
             with mock.patch.object(os,"rename",side_effect=OSError("injected publication error")),self.assertRaises(OSError):
                 release.install_tree(parent,target,pins)

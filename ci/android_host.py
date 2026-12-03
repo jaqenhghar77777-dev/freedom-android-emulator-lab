@@ -1,4 +1,5 @@
 """Separate run-as and real Termux terminal samples on a single disposable CI emulator."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -55,15 +56,41 @@ def safe_dialog(raw):
                 if 0<=x<x2<=5000 and 0<=y<y2<=5000:return (str((x+x2)//2),str((y+y2)//2))
     return None
 
+class RejectedPhase(RuntimeError):
+    """A same-session guest record is diagnostic evidence even when it cannot qualify."""
+    def __init__(self,raw,record,reason):
+        limit=4096
+        digest=phase.fs.sha(raw)
+        self.evidence=dict(reason=reason,raw_bytes=len(raw),raw_sha256=digest,raw_complete=len(raw)<=limit,
+                           raw_b64=base64.b64encode(raw[:limit]).decode("ascii"))
+        diagnostic=record.get("diagnostic")
+        failures=diagnostic.get("failures") if isinstance(diagnostic,dict) else None
+        if isinstance(failures,dict):
+            reason+=" "+json.dumps(failures,sort_keys=True,ensure_ascii=True)[:600]
+            observed=diagnostic.get("observed")
+            if isinstance(observed,dict):
+                failed_values={key:observed[key] for key in failures if key in observed}
+                if failed_values:reason+=" observed="+json.dumps(failed_values,sort_keys=True,ensure_ascii=True)[:300]
+        super().__init__(reason)
+
 def read_phase(raw,name,nonce):
     require(len(raw)<=131072,"oversized_result")
-    record=json.loads(raw)
-    require(record["phase"]==name and record["session"]==nonce,"foreign_or_stale_phase")
+    record=phase.fs.decode(raw)
+    require(isinstance(record,dict) and record.get("phase")==name and record.get("session")==nonce,
+            "foreign_or_stale_phase")
+    if "error" in record or "diagnostic" in record:
+        reason=record.get("error","guest_reported_failure")
+        raise RejectedPhase(raw,record,str(reason)[:300])
     lane,stage=name.split("-")
-    phase.check_domain(lane,record["identity"])
-    require(set(record["steps"])==set(phase.STEPS[stage]) and
-            all(type(v.get("passed")) is bool for v in record["steps"].values())
-            and record["passed"] is all(v["passed"] for v in record["steps"].values()),"incomplete_phase")
+    try:
+        require(set(record)=={"phase","session","identity","steps","passed"} and
+                isinstance(record["identity"],dict) and isinstance(record["steps"],dict),"incomplete_phase")
+        phase.check_domain(lane,record["identity"])
+        require(set(record["steps"])==set(phase.STEPS[stage]) and
+                all(isinstance(v,dict) and type(v.get("passed")) is bool for v in record["steps"].values())
+                and record["passed"] is all(v["passed"] for v in record["steps"].values()),"incomplete_phase")
+    except (RuntimeError,phase.fs.Stop,KeyError,TypeError,ValueError,AttributeError) as exc:
+        raise RejectedPhase(raw,record,str(exc)[:300]) from exc
     return record
 
 def matching_denial(lines,probe,domain):
@@ -238,6 +265,11 @@ def main(*,save_raw=False):
                 if stage=="pre":probes.append((lane,result["identity"]["domain"],result["steps"]["alias"]))
                 if stage=="post" and legacy_ok:
                     attestations[lane]=result["steps"]["commission"]["attestation"]
+            except RejectedPhase as exc:
+                complete=False
+                errors[name]=exc.evidence
+                print("FREEDOM_PHASE_BLOCKED "+json.dumps(dict(phase=name,error=str(exc),
+                      guest_sha256=exc.evidence["raw_sha256"])),flush=True)
             except (RuntimeError,ValueError,KeyError,TypeError,phase.fs.Stop,OSError,subprocess.SubprocessError) as exc:
                 complete=False
                 errors[name]=str(exc)[-650:]

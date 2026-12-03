@@ -1,32 +1,38 @@
-# FREEDOM Native v3.1
+# FREEDOM Native v3.1.1
 
 One local approval authorizes one free model request, creation of one new synthetic Python file, independent testing of the committed bytes, and delivery of a sealed report. The registered exercise repairs `adjusted(x, d, cap)`. Android commissioning and Samsung deployment are on hold.
 
 ## Luna’s next action
 
-Save `FREEDOM_Native_v3_1.zip` to Downloads. In the Termux session with the existing GitHub CLI login used for the disposable lab, run this once and return the Actions URL.
+Save `FREEDOM_Native_v3_1_1.zip` to Downloads. In the Termux session with the existing GitHub CLI login used for the disposable lab, run this once and return the Actions URL.
 
 ```sh
-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1.zip publish
+python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_1.zip publish
 ```
 
-The phone runs the archive publisher. It checks every file, pins the public lab and its parent commit, verifies the entire uploaded tree, and creates the dedicated `freedom-revisions-v31` branch. A repeat checks that same branch and locates its run. The publisher stops on an unexpected branch or parent. `verify` checks the download offline. Compare its printed archive SHA-256 with the delivery message.
+The phone runs only the archive publisher. Once it prints the run URL, Termux can close. The emulator and its Termux installation run on GitHub’s disposable runner. It checks every file, pins the public lab and its parent commit, verifies the entire uploaded tree, and creates the dedicated `freedom-revisions-v311` branch. A repeat checks that same branch and locates its run. The publisher stops on an unexpected branch or parent. `verify` checks the download offline. Compare its printed archive SHA-256 with the delivery message.
 
 A single push starts Linux and Android 15 x86-64. Once both pass the create-only requirements, the same commit starts Android API 37 ARM64. Look at **android-foundation** for the combined verdict and three raw dossier hashes. The legacy in-place result is independent and can keep the overall run red. Download the run artifacts before their seven-day retention expires. A skipped ARM job is an open gate.
 
 The x86 job uses the standard Ubuntu runner. ARM attempts a native ARM Android guest on a standard public Apple Silicon runner, with bounded software emulation. The collector queries the stable Android SDK inventory, requires an approved API 37 ARM image, then measures the actual guest. A boot timeout, unsupported image or inaccessible security measurement is a hold. Each Android evidence file travels by the collector’s immutable artifact ID to a separate Linux verifier. [GitHub runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Android emulator options](https://developer.android.com/studio/run/emulator-commandline)
 
-## What has been proved
+## Why the four Android phases disappeared
 
-| Evidence | Result |
+A native phase starts with its phase name and session nonce and computes identity before running any coding step. On failure it can legitimately write an error without an identity. In v3.1 the host indexed the missing field first. That second exception replaced the guest error each time. Run 46858222930 retained the 1 → 2 host reboot and zero guest records. Luna’s retained artifacts and the GitHub downloads contain identical bytes. The specific guest probe that failed in that run is unrecoverable. [Original Actions run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/46858222930)
+
+The corrected producer records each identity measurement independently. A failed fixed command records its return code and bounded output. The collector validates the phase and nonce before archiving the guest record’s size, full SHA-256 and first 4 KiB. Complete captures can be independently decoded and checked against their digest, phase and session. A stale or malformed record cannot be attributed to this run. An oversized diagnostic retains its full digest and a marked prefix. The verifier retains the observed boot count in its refusal and prints validated failed fields, measured values and return codes. A failed measurement stops the guest before any coding step.
+
+A plausible next failure is the in-app SELinux enforcement check. Android 15 restricts the access that can be granted to untrusted apps for `selinuxfs` files. Both retained `Enforcing` results in the old dossier came from the ADB shell. The worker still requires its own positive reading in both domains as well as the shell observations. The fixed collector can identify which probe failed on the next run. [Android 15 platform policy](https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/android15-release/private/app_neverallows.te)
+
+| Evidence | Verified result |
 | --- | --- |
-| Native v3.1 on unprivileged Linux | 252/252 release tests and six functional checks passed. Two additional live checker trace attempts were blocked by the host’s ptrace policy. The complete Linux commissioning gate remains open. |
-| Workflow regression checks | Six host tests parsed the shipped workflows, checked their ordering and artifact binding, and executed the actual final Bash verdict against passing, failing and missing evidence. |
-| Current coding exercise | A real pseudo-terminal recorded one approval. Local bounded expression search supplied a proposal through the fixture transport. The original function passed 2/5 examples and 55/405 exhaustive inputs. The created file passed 5/5 and 405/405. Delivery recovered after an injected outage with the same sealed bytes and inode. |
-| Prior native evidence | v2 ran in both x86 Android domains. Each recorded 89/91 worker tests, 27/27 regressions, a 405/405 synthetic repair, pre-reboot tracing and reboot recovery. The two hard-link tests stopped at fixture construction. |
-| v3.1 native and provider gates | Disposable Android x86, disposable ARM and a fresh Nemotron-authored mission are unverified. The suite re-parsed two authenticated historical Linux traces. A new Linux run must still collect its own pair. |
+| v3.1, published GitHub run | The pinned Linux dossier passed the original v3.1 verifier with 252/252 tests and two live checker traces. The pinned Android artifact reproduced the original refusal. x86 API 35 booted and the legacy hard-link fixture recorded `EACCES`. ARM was skipped. |
+| v3.1.1, unprivileged Linux | 270/270 release tests, six functional checks and six workflow tests passed. Local `ptrace` permission denied both fresh checker observers. A current complete Linux dossier requires the new GitHub run. |
+| v3.1.1, failure path | A controlled failure of the real guest producer was carried intact through both security-domain labels and both reboot phases. The preboot checkpoint survived and the final verifier explained the rejection. Hardware readings and the external reboot were simulated for this regression. |
+| v3.1.1, coding exercise | A real pseudo-terminal recorded one approval. Local expression search proposed the repair through the offline fixture transport. The actual created source improved from 2/5 to 5/5 supplied tests and 55/405 to 405/405 exhaustive inputs. A delivery retry returned identical sealed bytes and preserved the inode. |
+| Current deployment gates | New native x86 and ARM results, a live free-model coding mission, and scheduled coding delivery on the physical Samsung await verification. Samsung commissioning is on hold. |
 
-The prior run recorded `EACCES` from the native hard-link call and a permission-denied diagnostic from the system link utility. No matching denial audit record identified the exact policy rule on that emulator. Run-as commissioning required positive Stage B evidence. The normal-app post-reboot trace was rejected and v2 discarded its offending row. The current parser retains an unrecognized row and bounded raw bytes. [Original GitHub run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/46234762243)
+Independent review also found that the installer could accept an emulator identity as the physical target. The installer and the operational marker now require the explicit Boolean result for a non-emulator. Native reads use both the kernel and boot emulator indications. Invalid or contradictory results block the worker. Empty properties follow Android’s convention for an unasserted emulator indicator. These indicators do not authenticate physical hardware. CPU ABI and kernel architecture must agree. API 36+ requires an observed minor or full SDK property with cross-checks when both carry a value. [Android Build emulator indicator](https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/java/android/os/Build.java)
 
 ## The phone workflow
 
@@ -53,7 +59,7 @@ The prior run recorded `EACCES` from the native hard-link call and a permission-
 - A guest collector checkpoints the two pre-reboot readings to disk before requesting a single reboot. A failed reconnect produces a partial dossier with its reason. If the collector process stops during reboot, the shell can recover the preboot checkpoint. The verifier refuses incomplete records. Runner loss before artifact upload can still prevent retrieval.
 - The Linux verifier checks the externally measured raw-file digest, repository commit, guest ABI and API. Installation requires Linux, x86 API 35 and ARM64 API 37 records for the same commit, runtime and proof suite. The physical platform must match the reviewed ARM major/minor SDK, normal application domain, architecture, page size and enforcement. The operator authenticates the GitHub run that supplied the files and digests.
 
-`evidence/v31-status.json` gives the current boundary. `evidence/v31-linux.txt` and `v31-*-green.txt` record observed tests. The corresponding red logs record defects before their fixes. `evidence/revision/` contains the current synthetic grant, claim, journal, receipt, committed source, original inode identity, terminal transcript, seal and returned bytes. `evidence/v31-changes.json` identifies file hashes against the v3 archive. `SHA256SUMS` covers this release. Files explicitly labeled v3 and v2 are historical.
+`evidence/v311-status.json` identifies the historical data, local results and open gates. `evidence/v31-ci/` contains the original GitHub dossiers. `evidence/v311-controlled-rejection.json` contains the explicitly simulated four-phase case. `evidence/v311-collection-red.txt`, `evidence/v311-collection-green.txt` and `evidence/v311-linux.txt` contain the actual test output. `evidence/revision/` contains the fresh grant, claim, journal, receipt, source, original inode identity, terminal transcript, seal and returned bytes. `evidence/v311-changes.json` lists content hashes against v3.1. `SHA256SUMS` covers this release. Older version-prefixed files are historical.
 
 ## Reproduce on disposable Linux
 

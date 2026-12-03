@@ -1,0 +1,440 @@
+Unmodified v3.1 runtime and harness, new collection tests, two historical raw dossiers.
+$ python3 -I -S -B ci/test_collection.py
+test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) ... 
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='1') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='1', boot='0') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='0', boot='1') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='maybe') ... FAIL
+test_complete_guest_phase_still_reaches_existing_reader (__main__.Collection.test_complete_guest_phase_still_reaches_existing_reader) ... ok
+test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) ... 
+  test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) (change={'error': 'fixture'}) ... FAIL
+  test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) (change={'diagnostic': {'stage': 'identity'}}) ... FAIL
+test_failing_command_cannot_attest_enforcing_in_stdout (__main__.Collection.test_failing_command_cannot_attest_enforcing_in_stdout) ... ERROR
+test_foreign_and_stale_failures_are_never_attributed (__main__.Collection.test_foreign_and_stale_failures_are_never_attributed) ... ok
+test_guest_denial_survives_all_four_phases_and_external_reboot (__main__.Collection.test_guest_denial_survives_all_four_phases_and_external_reboot) ... FAIL
+test_measurements_fail_independently_while_coding_stays_blocked (__main__.Collection.test_measurements_fail_independently_while_coding_stays_blocked) ... ERROR
+test_mismatching_machine_and_abi_are_not_a_complete_identity (__main__.Collection.test_mismatching_machine_and_abi_are_not_a_complete_identity) ... FAIL
+test_original_github_dossiers_remain_an_authenticated_failure_baseline (__main__.Collection.test_original_github_dossiers_remain_an_authenticated_failure_baseline) ... ok
+test_partial_capture_is_bounded_and_hashes_the_whole_guest_record (__main__.Collection.test_partial_capture_is_bounded_and_hashes_the_whole_guest_record) ... ERROR
+test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) ... 
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Permissive') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Disabled') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='unknown') ... ERROR
+test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) ... 
+  test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='') ... FAIL
+  test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='2', full='37.1') ... FAIL
+  test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='36.2') ... FAIL
+  test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='37.') ... FAIL
+  test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='37.01') ... FAIL
+test_post_35_sdk_identity_uses_both_android_property_schemas (__main__.Collection.test_post_35_sdk_identity_uses_both_android_property_schemas) ... 
+  test_post_35_sdk_identity_uses_both_android_property_schemas (__main__.Collection.test_post_35_sdk_identity_uses_both_android_property_schemas) (minor='', full='37.2') ... FAIL
+test_pre_minor_android_uses_its_measured_major (__main__.Collection.test_pre_minor_android_uses_its_measured_major) ... ERROR
+test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) ... 
+  test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) (value='2') ... FAIL
+  test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) (value='unknown') ... FAIL
+test_verifier_does_not_quote_unbound_or_truncated_guest_errors (__main__.Collection.test_verifier_does_not_quote_unbound_or_truncated_guest_errors) ... ERROR
+
+======================================================================
+ERROR: test_failing_command_cannot_attest_enforcing_in_stdout (__main__.Collection.test_failing_command_cannot_attest_enforcing_in_stdout)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 161, in test_failing_command_cannot_attest_enforcing_in_stdout
+    self.assertEqual(json.loads(raw)["diagnostic"]["failures"]["selinux"]["rc"],7)
+                     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_measurements_fail_independently_while_coding_stays_blocked (__main__.Collection.test_measurements_fail_independently_while_coding_stays_blocked)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 169, in test_measurements_fail_independently_while_coding_stays_blocked
+    detail=report["diagnostic"]
+           ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_partial_capture_is_bounded_and_hashes_the_whole_guest_record (__main__.Collection.test_partial_capture_is_bounded_and_hashes_the_whole_guest_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 220, in test_partial_capture_is_bounded_and_hashes_the_whole_guest_record
+    with self.assertRaises(host.RejectedPhase) as rejected:
+                           ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'android_host' has no attribute 'RejectedPhase'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Permissive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 180, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(report["diagnostic"]["observed"]["selinux"],value)
+                     ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Disabled')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 180, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(report["diagnostic"]["observed"]["selinux"],value)
+                     ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 180, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(report["diagnostic"]["observed"]["selinux"],value)
+                     ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='unknown')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 180, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(report["diagnostic"]["observed"]["selinux"],value)
+                     ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'diagnostic'
+
+======================================================================
+ERROR: test_pre_minor_android_uses_its_measured_major (__main__.Collection.test_pre_minor_android_uses_its_measured_major)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 199, in test_pre_minor_android_uses_its_measured_major
+    self.assertEqual(rev.native_platform()["sdk_minor"],"0")
+                     ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v311_stock_red/revision.py", line 373, in native_platform
+    minor=prop("ro.build.version.sdk_minor") or "0"
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v311_stock_red/revision.py", line 368, in prop
+    return read(["/system/bin/getprop", name])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v311_stock_red/revision.py", line 365, in read
+    return subprocess.check_output(args, cwd="/", env={}, stdin=subprocess.DEVNULL,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1204, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 36, in read
+    raise errors[key]
+PermissionError: [Errno 13] unavailable
+
+======================================================================
+ERROR: test_verifier_does_not_quote_unbound_or_truncated_guest_errors (__main__.Collection.test_verifier_does_not_quote_unbound_or_truncated_guest_errors)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 230, in test_verifier_does_not_quote_unbound_or_truncated_guest_errors
+    with self.assertRaises(host.RejectedPhase) as stopped:host.read_phase(raw,"app-pre",NONCE)
+                           ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'android_host' has no attribute 'RejectedPhase'
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 209, in test_boot_and_kernel_emulator_indications_must_agree
+    self.assertIs(rev.native_platform()["emulator"],expected)
+AssertionError: False is not True
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='1', boot='0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='0', boot='1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='maybe')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) (change={'error': 'fixture'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 143, in test_explicit_error_overrules_green_fields
+    with self.subTest(change=change),self.assertRaises(RuntimeError):
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) (change={'diagnostic': {'stage': 'identity'}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 143, in test_explicit_error_overrules_green_fields
+    with self.subTest(change=change),self.assertRaises(RuntimeError):
+                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: RuntimeError not raised
+
+======================================================================
+FAIL: test_guest_denial_survives_all_four_phases_and_external_reboot (__main__.Collection.test_guest_denial_survives_all_four_phases_and_external_reboot)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 111, in test_guest_denial_survives_all_four_phases_and_external_reboot
+    self.assertIsInstance(item, dict)
+AssertionError: "'identity'" is not an instance of <class 'dict'>
+
+======================================================================
+FAIL: test_mismatching_machine_and_abi_are_not_a_complete_identity (__main__.Collection.test_mismatching_machine_and_abi_are_not_a_complete_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 263, in test_mismatching_machine_and_abi_are_not_a_complete_identity
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 194, in test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='2', full='37.1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 194, in test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='36.2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 194, in test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='37.')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 194, in test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) (minor='', full='37.01')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 194, in test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_post_35_sdk_identity_uses_both_android_property_schemas (__main__.Collection.test_post_35_sdk_identity_uses_both_android_property_schemas) (minor='', full='37.2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 189, in test_post_35_sdk_identity_uses_both_android_property_schemas
+    self.assertEqual(rev.native_platform()["sdk_minor"],expected)
+AssertionError: '0' != '2'
+- 0
++ 2
+
+
+======================================================================
+FAIL: test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) (value='2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 204, in test_unrecognized_emulator_flag_cannot_qualify_as_a_phone
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) (value='unknown')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v311_stock_red/ci/test_collection.py", line 204, in test_unrecognized_emulator_flag_cannot_qualify_as_a_phone
+    with self.assertRaises(fs.Stop):rev.native_platform()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.039s
+
+FAILED (failures=16, errors=9)
+
+exit 1
+
+Intermediate correction before independent review findings were fixed
+$ python3 -I -S -B ci/test_revision_release.py Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused
+test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) ... 
+  test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=True) ... FAIL
+  test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=None) ... FAIL
+  test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=0) ... FAIL
+  test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value='0') ... FAIL
+test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) ... FAIL
+
+======================================================================
+FAIL: test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_revision_release.py", line 225, in test_install_target_with_emulator_or_unobserved_indicator_is_refused
+    with self.subTest(value=value),self.assertRaises(fs.Stop):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_revision_release.py", line 225, in test_install_target_with_emulator_or_unobserved_indicator_is_refused
+    with self.subTest(value=value),self.assertRaises(fs.Stop):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value=0)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_revision_release.py", line 225, in test_install_target_with_emulator_or_unobserved_indicator_is_refused
+    with self.subTest(value=value),self.assertRaises(fs.Stop):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) (value='0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_revision_release.py", line 225, in test_install_target_with_emulator_or_unobserved_indicator_is_refused
+    with self.subTest(value=value),self.assertRaises(fs.Stop):
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_revision_release.py", line 228, in test_install_target_with_emulator_or_unobserved_indicator_is_refused
+    with self.assertRaises(fs.Stop):release.compatibility(self.l,self.x,self.a,target)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 1.515s
+
+FAILED (failures=5)
+
+exit 1
+
+Intermediate correction before independent review findings were fixed
+$ python3 -I -S -B ci/test_collection.py Collection.test_boot_and_kernel_emulator_indications_must_agree Collection.test_permissive_and_missing_guest_state_stay_blocked
+test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) ... 
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='1') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='1', boot='0') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='0', boot='1') ... FAIL
+  test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='maybe') ... FAIL
+test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) ... 
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Permissive') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Disabled') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='') ... ERROR
+  test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='unknown') ... ERROR
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Permissive')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 184, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(summary["observed"]["selinux"],value)
+                     ~~~~~~~^^^^^^^^^^^^
+KeyError: 'observed'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='Disabled')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 184, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(summary["observed"]["selinux"],value)
+                     ~~~~~~~^^^^^^^^^^^^
+KeyError: 'observed'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 184, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(summary["observed"]["selinux"],value)
+                     ~~~~~~~^^^^^^^^^^^^
+KeyError: 'observed'
+
+======================================================================
+ERROR: test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) (value='unknown')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 184, in test_permissive_and_missing_guest_state_stay_blocked
+    self.assertEqual(summary["observed"]["selinux"],value)
+                     ~~~~~~~^^^^^^^^^^^^
+KeyError: 'observed'
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 209, in test_boot_and_kernel_emulator_indications_must_agree
+    self.assertIs(rev.native_platform()["emulator"],expected)
+AssertionError: False is not True
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='1', boot='0')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='0', boot='1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+======================================================================
+FAIL: test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) (kernel='', boot='maybe')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/native_v311/ci/test_collection.py", line 211, in test_boot_and_kernel_emulator_indications_must_agree
+    with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
+                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Stop not raised
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.009s
+
+FAILED (failures=4, errors=4)
+
+exit 1

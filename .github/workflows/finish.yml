@@ -1,7 +1,7 @@
-name: FREEDOM native commissioning 3.1
+name: FREEDOM native commissioning 3.1.1
 on:
   push:
-    branches: [freedom-revisions-v31]
+    branches: [freedom-revisions-v311]
 permissions:
   contents: read
 

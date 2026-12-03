@@ -360,26 +360,98 @@ def dispatch(args,base,b,key,mode):
         except (fs.Stop,b.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
             print(tid,"paused")
 
+class PlatformRefusal(fs.Stop):
+    def __init__(self, observed, failures):
+        self.diagnostic={"stage":"identity","observed":observed,"failures":failures}
+        super().__init__("native_platform_unverified: "+", ".join(sorted(failures)))
+
+def sdk_minor_from_properties(api, minor, full):
+    # API 36 introduced minor SDKs. Released Android branches use either a
+    # separate minor field or a full version such as "37.2" (or "37" for .0).
+    checked=[]
+    if minor:
+        fs.need(re.fullmatch(r"0|[1-9][0-9]{0,2}",minor),"invalid_sdk_minor_property")
+        checked.append(minor)
+    if full:
+        match=re.fullmatch(r"([1-9][0-9]{0,2})(?:\.(0|[1-9][0-9]{0,2}))?",full)
+        fs.need(match and match[1]==api,"invalid_sdk_full_property")
+        checked.append(match[2] or "0")
+    fs.need(checked and len(set(checked))==1,"missing_or_conflicting_sdk_minor")
+    return checked[0]
+
 def native_platform():
-    def read(args):
-        return subprocess.check_output(args, cwd="/", env={}, stdin=subprocess.DEVNULL,
-                                       close_fds=True, text=True, timeout=5).strip()
-    def prop(name):
-        return read(["/system/bin/getprop", name])
-    context=Path("/proc/self/attr/current").read_bytes().rstrip(b"\0\n").decode("ascii").split(":")
-    fs.need(len(context)>=4 and context[:2]==["u","r"] and
-            re.fullmatch(r"runas_app|untrusted_app(?:_[0-9]+)?",context[2]),"native_application_domain_required")
-    # Android uses minor version zero when the minor property is unset.
-    minor=prop("ro.build.version.sdk_minor") or "0"
-    pages=os.sysconf("SC_PAGESIZE")
-    fs.need(re.fullmatch(r"0|[1-9][0-9]{0,2}",minor),"invalid_android_sdk_minor")
-    fs.need(pages in (4096,16384,65536),"unrecognized_kernel_page_size")
-    enforcement=read(["/system/bin/getenforce"])
-    fs.need(enforcement=="Enforcing","native_selinux_not_enforcing")
-    return dict(abi=prop("ro.product.cpu.abi"),api=prop("ro.build.version.sdk"),uname=os.uname().machine,
-                domain=context[2],emulator=prop("ro.kernel.qemu")=="1",sdk_minor=minor,page_bytes=pages,selinux=enforcement)
+    observed={};failures={}
+    def diagnostic_text(value):
+        if isinstance(value,bytes):value=value.decode("utf-8","replace")
+        return " ".join((value or "").split())[:180]
+
+    def measure(field, reader, *args):
+        try:
+            value=reader(*args)
+            if isinstance(value,str):
+                fs.need(value.isascii(),"non_ascii_platform_value")
+                fs.need(len(value)<=128 and all(32<=ord(c)<127 for c in value),"invalid_platform_value")
+            observed[field]=value
+            return value
+        except subprocess.CalledProcessError as exc:
+            failures[field]=dict(kind="command_failed",rc=exc.returncode,
+                                 stderr=diagnostic_text(exc.stderr),stdout=diagnostic_text(exc.output))
+        except subprocess.TimeoutExpired:
+            failures[field]=dict(kind="timeout")
+        except OSError as exc:
+            failures[field]=dict(kind="os_error",errno=exc.errno)
+        except AttributeError:
+            failures[field]=dict(kind="unavailable")
+        except (ValueError,fs.Stop) as exc:
+            failures[field]=dict(kind="invalid",reason=diagnostic_text(str(exc)))
+        return None
+
+    def read(*args):
+        return subprocess.check_output(list(args),cwd="/",env={},stdin=subprocess.DEVNULL,stderr=subprocess.PIPE,
+                                       close_fds=True,text=True,timeout=5).strip()
+    def domain():
+        parts=Path("/proc/self/attr/current").read_bytes().rstrip(b"\0\n").decode("ascii").split(":")
+        fs.need(len(parts)>=4 and parts[:2]==["u","r"] and
+                re.fullmatch(r"runas_app|untrusted_app(?:_[0-9]+)?",parts[2]),"native_application_domain_required")
+        return parts[2]
+    def prop(field,name):return measure(field,read,"/system/bin/getprop",name)
+    process_domain=measure("domain",domain)
+    abi=prop("abi","ro.product.cpu.abi")
+    api=prop("api","ro.build.version.sdk")
+    uname=measure("uname",lambda:os.uname().machine)
+    flag=prop("qemu","ro.kernel.qemu")
+    boot_flag=prop("boot_qemu","ro.boot.qemu")
+    pages=measure("page_bytes",lambda:os.sysconf("SC_PAGESIZE"))
+    enforcement=measure("selinux",read,"/system/bin/getenforce")
+    if abi not in ("arm64-v8a","x86_64"):failures.setdefault("abi",dict(kind="unrecognized"))
+    if uname not in ("aarch64","x86_64"):failures.setdefault("uname",dict(kind="unrecognized"))
+    if abi in ("arm64-v8a","x86_64") and uname!={"arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]:
+        failures.setdefault("uname",dict(kind="abi_mismatch"))
+    if flag not in ("","0","1"):failures.setdefault("qemu",dict(kind="unrecognized"))
+    if boot_flag not in ("","0","1"):failures.setdefault("boot_qemu",dict(kind="unrecognized"))
+    if {flag,boot_flag}=={"0","1"}:failures["qemu"]=dict(kind="conflicting_indicators")
+    if type(pages) is not int or pages not in (4096,16384,65536):
+        failures.setdefault("page_bytes",dict(kind="unrecognized"))
+    if enforcement!="Enforcing":failures.setdefault("selinux",dict(kind="enforcement_unverified"))
+    minor=None
+    if not re.fullmatch(r"[1-9][0-9]{0,2}",api or ""):
+        failures.setdefault("api",dict(kind="unrecognized"))
+    elif int(api)<36:
+        minor="0"
+    else:
+        minor_prop=prop("sdk_minor_property","ro.build.version.sdk_minor")
+        full=prop("sdk_full_property","ro.build.version.sdk_full")
+        if minor_prop is not None and full is not None:
+            minor=measure("sdk_minor",sdk_minor_from_properties,api,minor_prop,full)
+    if minor is not None:observed["sdk_minor"]=minor
+    if failures:raise PlatformRefusal(observed,failures)
+    # Android's emulator indicator is asserted by "1". Absent flags on an
+    # operator-identified phone are conventional; this is not hardware attestation.
+    return dict(abi=abi,api=api,uname=uname,domain=process_domain,emulator="1" in (flag,boot_flag),
+                sdk_minor=minor,page_bytes=pages,selinux=enforcement)
 
 def commissioning_marker(identity):
+    fs.need(identity.get("emulator") is False,"physical_install_target_required")
     fields=("abi","api","uname","domain","emulator","sdk_minor","page_bytes","selinux")
     return fs.wire(dict(version=2,policy=POLICY,build=build(),platform={k:identity[k] for k in fields}))
 

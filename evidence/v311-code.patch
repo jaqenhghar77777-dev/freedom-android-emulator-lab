@@ -1,0 +1,712 @@
+--- a/.github/workflows/finish.yml
++++ b/.github/workflows/finish.yml
+@@ -1,7 +1,7 @@
+-name: FREEDOM native commissioning 3.1
++name: FREEDOM native commissioning 3.1.1
+ on:
+   push:
+-    branches: [freedom-revisions-v31]
++    branches: [freedom-revisions-v311]
+ permissions:
+   contents: read
+ 
+--- a/__main__.py
++++ b/__main__.py
+@@ -10,10 +10,10 @@
+ import zipfile
+ 
+ REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
+-BASE="7aecc5f7ffa5ffd7caaf957d019bd53df6c74ea9"
+-SOURCE="freedom-native-app-v2"
+-BRANCH="freedom-revisions-v31"
+-TITLE="FREEDOM 3.1 native Android commissioning"
++BASE="9b1f3dec742576d7a01f756100a0291829de42f2"
++SOURCE="freedom-revisions-v31"
++BRANCH="freedom-revisions-v311"
++TITLE="FREEDOM 3.1.1 native Android evidence collection"
+ ROOT="repos/"+REPO
+ RUNS="https://github.com/"+REPO+"/actions"
+ class Halt(Exception):pass
+--- a/ci/android_host.py
++++ b/ci/android_host.py
+@@ -1,4 +1,5 @@
+ """Separate run-as and real Termux terminal samples on a single disposable CI emulator."""
++import base64
+ import json
+ import os
+ from pathlib import Path
+@@ -55,15 +56,41 @@
+                 if 0<=x<x2<=5000 and 0<=y<y2<=5000:return (str((x+x2)//2),str((y+y2)//2))
+     return None
+ 
++class RejectedPhase(RuntimeError):
++    """A same-session guest record is diagnostic evidence even when it cannot qualify."""
++    def __init__(self,raw,record,reason):
++        limit=4096
++        digest=phase.fs.sha(raw)
++        self.evidence=dict(reason=reason,raw_bytes=len(raw),raw_sha256=digest,raw_complete=len(raw)<=limit,
++                           raw_b64=base64.b64encode(raw[:limit]).decode("ascii"))
++        diagnostic=record.get("diagnostic")
++        failures=diagnostic.get("failures") if isinstance(diagnostic,dict) else None
++        if isinstance(failures,dict):
++            reason+=" "+json.dumps(failures,sort_keys=True,ensure_ascii=True)[:600]
++            observed=diagnostic.get("observed")
++            if isinstance(observed,dict):
++                failed_values={key:observed[key] for key in failures if key in observed}
++                if failed_values:reason+=" observed="+json.dumps(failed_values,sort_keys=True,ensure_ascii=True)[:300]
++        super().__init__(reason)
++
+ def read_phase(raw,name,nonce):
+     require(len(raw)<=131072,"oversized_result")
+-    record=json.loads(raw)
+-    require(record["phase"]==name and record["session"]==nonce,"foreign_or_stale_phase")
++    record=phase.fs.decode(raw)
++    require(isinstance(record,dict) and record.get("phase")==name and record.get("session")==nonce,
++            "foreign_or_stale_phase")
++    if "error" in record or "diagnostic" in record:
++        reason=record.get("error","guest_reported_failure")
++        raise RejectedPhase(raw,record,str(reason)[:300])
+     lane,stage=name.split("-")
+-    phase.check_domain(lane,record["identity"])
+-    require(set(record["steps"])==set(phase.STEPS[stage]) and
+-            all(type(v.get("passed")) is bool for v in record["steps"].values())
+-            and record["passed"] is all(v["passed"] for v in record["steps"].values()),"incomplete_phase")
++    try:
++        require(set(record)=={"phase","session","identity","steps","passed"} and
++                isinstance(record["identity"],dict) and isinstance(record["steps"],dict),"incomplete_phase")
++        phase.check_domain(lane,record["identity"])
++        require(set(record["steps"])==set(phase.STEPS[stage]) and
++                all(isinstance(v,dict) and type(v.get("passed")) is bool for v in record["steps"].values())
++                and record["passed"] is all(v["passed"] for v in record["steps"].values()),"incomplete_phase")
++    except (RuntimeError,phase.fs.Stop,KeyError,TypeError,ValueError,AttributeError) as exc:
++        raise RejectedPhase(raw,record,str(exc)[:300]) from exc
+     return record
+ 
+ def matching_denial(lines,probe,domain):
+@@ -238,6 +265,11 @@
+                 if stage=="pre":probes.append((lane,result["identity"]["domain"],result["steps"]["alias"]))
+                 if stage=="post" and legacy_ok:
+                     attestations[lane]=result["steps"]["commission"]["attestation"]
++            except RejectedPhase as exc:
++                complete=False
++                errors[name]=exc.evidence
++                print("FREEDOM_PHASE_BLOCKED "+json.dumps(dict(phase=name,error=str(exc),
++                      guest_sha256=exc.evidence["raw_sha256"])),flush=True)
+             except (RuntimeError,ValueError,KeyError,TypeError,phase.fs.Stop,OSError,subprocess.SubprocessError) as exc:
+                 complete=False
+                 errors[name]=str(exc)[-650:]
+--- a/ci/check_linux.py
++++ b/ci/check_linux.py
+@@ -16,7 +16,8 @@
+     "ci/test_revision.py": 45,
+     "ci/test_revision_alias_host.py": 2,
+     "ci/test_trace.py": 6,
+-    "ci/test_revision_release.py": 36,
++    "ci/test_revision_release.py": 38,
++    "ci/test_collection.py": 16,
+ }
+ CHECKS = (
+     ("ci/verify_evidence.py",),
+--- a/ci/native_phase.py
++++ b/ci/native_phase.py
+@@ -125,14 +125,21 @@
+         name=args[0]
+         fs.atomic_new(fd,name+".started",nonce.encode())
+         record={"phase":name,"session":nonce,"passed":False,"steps":{}}
++        stage="identity"
+         try:
+             identity=commission.revision_identity()
+             record["identity"]=identity
++            stage="domain"
+             check_domain(lane,identity)
++            stage="steps"
+             record["steps"]=evaluate(phase)
+             record["passed"]=all(v.get("passed") is True for v in record["steps"].values())
+-        except (fs.Stop,OSError,ValueError,KeyError,subprocess.SubprocessError) as exc:
++        except revision.PlatformRefusal as exc:
++            record["error"]=str(exc)
++            record["diagnostic"]=exc.diagnostic
++        except (fs.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
+             record["error"]=(type(exc).__name__+" "+str(exc))[-500:]
++            record["diagnostic"]={"stage":stage,"exception":type(exc).__name__}
+         fs.atomic_new(fd,name+".json",fs.wire(record))
+         return 0 if record["passed"] else 1
+ if __name__=="__main__":
+--- a/ci/suite_run.py
++++ b/ci/suite_run.py
+@@ -15,7 +15,7 @@
+ 
+ MODULES={"worker":"test_finish","regressions":"test_native","revision":"test_revision","positive-alias":"test_revision_alias_host",
+          "harness":"test_harness","publisher":"test_publish","legacy-commission":"release_checks",
+-         "trace-parser":"test_trace","dossier":"test_revision_release"}
++         "trace-parser":"test_trace","dossier":"test_revision_release","collection":"test_collection"}
+ ALIAS={"Mission.test_hardlink_source","Mission.test_hardlink_protected"}
+ 
+ def suite(key):
+--- /dev/null
++++ b/ci/test_collection.py
+@@ -0,0 +1,265 @@
++"""Exercise the native producer and the real collector with controlled OS/device readings."""
++import base64
++import contextlib
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import unittest
++from unittest import mock
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path[:0] = [str(ROOT), str(ROOT / "ci")]
++import android_host as host
++import custody as fs
++import native_phase as guest
++import revision as rev
++import revision_release as release
++
++NONCE = "7" * 32
++SHA = "b" * 40
++
++@contextlib.contextmanager
++def platform(*, lane="app", api="35", abi="x86_64", minor="", full="", qemu="1", boot_qemu="",
++             page=4096, enforcement="Enforcing", errors=None):
++    values = {"ro.build.version.sdk": api, "ro.build.version.sdk_minor": minor,
++              "ro.build.version.sdk_full": full, "ro.product.cpu.abi": abi, "ro.kernel.qemu": qemu, "ro.boot.qemu":boot_qemu}
++    errors = errors or {}
++    def read(argv, **kw):
++        assert kw["cwd"] == "/" and kw["env"] == {} and kw["close_fds"] is True
++        key = argv[1] if argv[0] == "/system/bin/getprop" else argv[0]
++        if key in errors:
++            raise errors[key]
++        if argv == ["/system/bin/getenforce"]:
++            return enforcement + "\n"
++        assert argv[0] == "/system/bin/getprop" and len(argv) == 2
++        return values[key] + "\n"
++    original = Path.read_bytes
++    def contents(path):
++        if str(path) == "/proc/self/attr/current":
++            domain = "runas_app" if lane == "runas" else "untrusted_app_27"
++            return ("u:r:" + domain + ":s0:c209,c256,c512,c768\x00").encode()
++        return original(path)
++    with contextlib.ExitStack() as stack:
++        stack.enter_context(mock.patch.object(Path, "read_bytes", contents))
++        stack.enter_context(mock.patch.object(subprocess, "check_output", side_effect=read))
++        stack.enter_context(mock.patch.object(os, "sysconf", return_value=page))
++        stack.enter_context(mock.patch.object(os, "uname", return_value=mock.Mock(machine="aarch64" if abi=="arm64-v8a" else "x86_64")))
++        yield
++
++def denied():
++    return subprocess.CalledProcessError(1, ["/system/bin/getenforce"], output="",
++                                          stderr="getenforce: Couldn't get enforcing status: Permission denied\n")
++
++def run_guest(root, phase, **opts):
++    kit = root / "freedom-finish-lab"
++    if not kit.exists():
++        kit.mkdir(mode=0o700)
++        with fs.root(kit) as fd: fs.create_file(fd, "session", NONCE.encode())
++    lane, stage = phase.split("-")
++    simulated = {k: {"passed": True} for k in guest.STEPS[stage]}
++    with contextlib.ExitStack() as stack:
++        stack.enter_context(mock.patch.object(guest, "KIT", kit))
++        stack.enter_context(mock.patch.object(guest.phone, "HOME", root))
++        stack.enter_context(mock.patch.object(guest.phone, "PREFIX", Path(sys.executable).parent.parent))
++        stack.enter_context(mock.patch.object(guest.lab, "disposable", return_value=str(root)))
++        stack.enter_context(platform(lane=lane, **opts))
++        action = stack.enter_context(mock.patch.object(guest, "evaluate", return_value=simulated))
++        rc = guest.main([phase])
++    raw = (kit / (phase + ".json")).read_bytes()
++    return rc, raw, action.call_count
++
++class Collection(unittest.TestCase):
++    def test_guest_denial_survives_all_four_phases_and_external_reboot(self):
++        archived = json.loads((ROOT/"evidence/v31-ci/revision-android.json").read_bytes())
++        with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
++            root = Path(tmp)
++            stack.callback(os.chdir, Path.cwd());os.chdir(root)
++            Path("stage-b-record").write_text(archived["stage_b"])
++            device = mock.Mock()
++            originals = {}
++            def read(name, session):
++                self.assertEqual(session, NONCE)
++                rc, raw, actions = run_guest(root, name, errors={"/system/bin/getenforce": denied()})
++                self.assertEqual((rc, actions), (1, 0))
++                originals[name] = raw
++                return host.read_phase(raw, name, session)
++            device.run.side_effect = read
++            device.adb.return_value.stdout = b""
++            device.reboot.return_value = archived["host_boot"]
++            stack.enter_context(mock.patch.object(host, "Emulator", return_value=device))
++            stack.enter_context(mock.patch.object(host.secrets, "token_hex", return_value=NONCE))
++            stack.enter_context(mock.patch.dict(os.environ, {"GITHUB_ACTIONS":"true", "GITHUB_SHA":SHA}))
++            stack.enter_context(mock.patch.object(sys, "argv", ["android_host.py","stage-b-record"]))
++            log = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
++            self.assertEqual(host.main(save_raw=True),1)
++            record = json.loads(Path("revision-android.json").read_bytes())
++            checkpoint=json.loads(Path("revision-android.preboot.json").read_bytes())
++            self.assertEqual(checkpoint["host_boot"],{})
++            self.assertEqual(checkpoint["phase_errors"]["reboot"],"postboot_not_observed")
++            for name in ("app-pre","runas-pre"):
++                self.assertEqual(checkpoint["phase_errors"][name],record["phase_errors"][name])
++            self.assertEqual(record["phases"], {})
++            self.assertEqual(record["host_boot"]["after"], 2)
++            self.assertEqual(set(record["phase_errors"]), set(host.PHASES))
++            for name, raw in originals.items():
++                item = record["phase_errors"][name]
++                self.assertIsInstance(item, dict)
++                self.assertTrue(item["raw_complete"])
++                self.assertEqual(base64.b64decode(item["raw_b64"],validate=True),raw)
++                self.assertEqual(item["raw_sha256"],hashlib.sha256(raw).hexdigest())
++                info = json.loads(raw)["diagnostic"]
++                self.assertEqual(info["stage"],"identity")
++                failure = info["failures"]["selinux"]
++                self.assertEqual((failure["kind"],failure["rc"]),("command_failed",1))
++                self.assertIn("Permission denied",failure["stderr"])
++                self.assertEqual(info["observed"]["api"],"35")
++                self.assertIn(info["observed"]["domain"],("runas_app","untrusted_app_27"))
++            self.assertIn("Permission denied",log.getvalue())
++            self.assertNotIn("raw_b64",log.getvalue())
++            with self.assertRaisesRegex(fs.Stop,"incomplete_android_phases") as refusal:
++                release.check_android(record)
++            self.assertIn("Permission denied",str(refusal.exception))
++            self.assertIn('"host_boot":[1,2]',str(refusal.exception))
++
++    def test_complete_guest_phase_still_reaches_existing_reader(self):
++        for lane in ("runas","app"):
++            with self.subTest(lane=lane), tempfile.TemporaryDirectory() as tmp:
++                rc,raw,actions=run_guest(Path(tmp),lane+"-pre")
++                self.assertEqual((rc,actions),(0,1))
++                proof=host.read_phase(raw,lane+"-pre",NONCE)
++                self.assertEqual(proof["identity"]["selinux"],"Enforcing")
++                self.assertEqual(proof["identity"]["page_bytes"],4096)
++
++    def test_explicit_error_overrules_green_fields(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            _,raw,_=run_guest(Path(tmp),"app-pre")
++        record=json.loads(raw)
++        for change in ({"error":"fixture"},{"diagnostic":{"stage":"identity"}}):
++            with self.subTest(change=change),self.assertRaises(RuntimeError):
++                host.read_phase(fs.wire(dict(record,**change)),"app-pre",NONCE)
++
++    def test_foreign_and_stale_failures_are_never_attributed(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            _,raw,_=run_guest(Path(tmp),"app-pre",errors={"/system/bin/getenforce":denied()})
++        for name,nonce in (("runas-pre",NONCE),("app-pre","0"*32)):
++            with self.subTest(name=name,nonce=nonce),self.assertRaisesRegex(RuntimeError,"foreign_or_stale_phase") as problem:
++                host.read_phase(raw,name,nonce)
++            self.assertFalse(hasattr(problem.exception,"evidence"))
++        with self.assertRaisesRegex(RuntimeError,"oversized_result"):
++            host.read_phase(b"x"*131073,"app-pre",NONCE)
++
++    def test_failing_command_cannot_attest_enforcing_in_stdout(self):
++        failed=subprocess.CalledProcessError(7,["/system/bin/getenforce"],output="Enforcing",stderr="fixture")
++        with tempfile.TemporaryDirectory() as tmp:
++            rc,raw,actions=run_guest(Path(tmp),"app-pre",errors={"/system/bin/getenforce":failed})
++        self.assertEqual((rc,actions),(1,0))
++        self.assertEqual(json.loads(raw)["diagnostic"]["failures"]["selinux"]["rc"],7)
++
++    def test_measurements_fail_independently_while_coding_stays_blocked(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            rc,raw,actions=run_guest(Path(tmp),"runas-post",page=-1,
++                errors={"/system/bin/getenforce":PermissionError(13,"denied")})
++        self.assertEqual((rc,actions),(1,0))
++        report=json.loads(raw);self.assertNotIn("identity",report)
++        detail=report["diagnostic"]
++        self.assertEqual(set(detail["failures"]),{"page_bytes","selinux"})
++        self.assertEqual(detail["failures"]["selinux"]["errno"],13)
++        self.assertEqual(detail["observed"]["page_bytes"],-1)
++
++    def test_permissive_and_missing_guest_state_stay_blocked(self):
++        for value in ("Permissive","Disabled","","unknown"):
++            with self.subTest(value=value),tempfile.TemporaryDirectory() as tmp:
++                rc,raw,actions=run_guest(Path(tmp),"app-pre",enforcement=value)
++                self.assertEqual((rc,actions),(1,0))
++                report=json.loads(raw)
++                self.assertEqual(report["diagnostic"]["observed"]["selinux"],value)
++                self.assertNotIn("identity",report)
++                with self.assertRaises(host.RejectedPhase) as problem:host.read_phase(raw,"app-pre",NONCE)
++                summary=release.rejection_detail(problem.exception.evidence,"app-pre",NONCE)
++                self.assertEqual(summary["observed"]["selinux"],value)
++
++    def test_post_35_sdk_identity_uses_both_android_property_schemas(self):
++        for minor,full,expected in (("2","","2"),("","37.2","2"),("","37","0"),("2","37.2","2")):
++            with self.subTest(minor=minor,full=full),platform(api="37",abi="arm64-v8a",minor=minor,full=full):
++                self.assertEqual(rev.native_platform()["sdk_minor"],expected)
++
++    def test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold(self):
++        for minor,full in (("",""),("2","37.1"),("","36.2"),("01",""),("","37."),("","37.01")):
++            with self.subTest(minor=minor,full=full),platform(api="37",minor=minor,full=full):
++                with self.assertRaises(fs.Stop):rev.native_platform()
++
++    def test_pre_minor_android_uses_its_measured_major(self):
++        with platform(api="35",errors={"ro.build.version.sdk_minor":PermissionError(13,"unavailable"),
++                                       "ro.build.version.sdk_full":PermissionError(13,"unavailable")}):
++            self.assertEqual(rev.native_platform()["sdk_minor"],"0")
++
++    def test_unrecognized_emulator_flag_cannot_qualify_as_a_phone(self):
++        for val in ("2","unknown"):
++            with self.subTest(value=val),platform(qemu=val):
++                with self.assertRaises(fs.Stop):rev.native_platform()
++
++    def test_boot_and_kernel_emulator_indications_must_agree(self):
++        for first,boot,expected in (("","1",True),("1","",True),("1","1",True),("0","0",False),("","",False)):
++            with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot):
++                self.assertIs(rev.native_platform()["emulator"],expected)
++        for first,boot in (("1","0"),("0","1"),("","maybe")):
++            with self.subTest(kernel=first,boot=boot),platform(qemu=first,boot_qemu=boot),self.assertRaises(fs.Stop):
++                rev.native_platform()
++
++    def test_partial_capture_is_bounded_and_hashes_the_whole_guest_record(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            _,raw,_=run_guest(Path(tmp),"app-pre",errors={"/system/bin/getenforce":denied()})
++        record=json.loads(raw)
++        record["padding"]="x"*6000
++        raw=fs.wire(record)
++        with self.assertRaises(host.RejectedPhase) as rejected:
++            host.read_phase(raw,"app-pre",NONCE)
++        item=rejected.exception.evidence
++        self.assertFalse(item["raw_complete"])
++        self.assertEqual(item["raw_sha256"],hashlib.sha256(raw).hexdigest())
++        self.assertEqual(base64.b64decode(item["raw_b64"]),raw[:4096])
++
++    def test_verifier_does_not_quote_unbound_or_truncated_guest_errors(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            _,raw,_=run_guest(Path(tmp),"app-pre",errors={"/system/bin/getenforce":denied()})
++        with self.assertRaises(host.RejectedPhase) as stopped:host.read_phase(raw,"app-pre",NONCE)
++        info=stopped.exception.evidence
++        archived=json.loads((ROOT/"evidence/v31-ci/revision-android.json").read_bytes())
++        for replacement in ({"raw_sha256":"0"*64},{"raw_complete":False},{"raw_b64":"invalid"},
++                            {"raw_bytes":False},{"raw_b64":base64.b64encode(raw[:-1]).decode()}):
++            d=release.android_dossier(NONCE,{},archived["host_boot"],SHA,archived["stage_b"],
++                                      {"app-pre":dict(info,**replacement)})
++            with self.subTest(change=next(iter(replacement))),self.assertRaisesRegex(fs.Stop,"incomplete_android_phases") as exc:
++                release.check_android(d)
++            self.assertNotIn("Permission denied",str(exc.exception))
++        for name,session in (("app-post",NONCE),("app-pre","0"*32)):
++            d=release.android_dossier(session,{},archived["host_boot"],SHA,archived["stage_b"],{name:info})
++            with self.assertRaisesRegex(fs.Stop,"incomplete_android_phases") as exc:release.check_android(d)
++            self.assertNotIn("Permission denied",str(exc.exception))
++
++    def test_original_github_dossiers_remain_an_authenticated_failure_baseline(self):
++        folder=ROOT/"evidence/v31-ci"
++        pins={"linux":"13b18036a62c3246b4ce194fb1828d6ff663048622ba49796c07e6c1e63baf90",
++              "android":"d33e29fa342af420674a21e4ad50b5d42f5877f60ebf779c84eda5c448b54bda"}
++        for kind,pin in pins.items():
++            raw=(folder/("revision-"+kind+".json")).read_bytes()
++            self.assertEqual(fs.sha(raw),pin)
++            old=fs.decode(raw)
++            self.assertEqual(old["commit"],"9b1f3dec742576d7a01f756100a0291829de42f2")
++            if kind=="android":
++                self.assertEqual(old["phases"],{})
++                self.assertEqual(set(old["phase_errors"].values()),{"'identity'"})
++            else:
++                self.assertEqual(sum(s["ok"] for s in old["suites"].values()),252)
++                self.assertTrue(all(t["startup_through_exit"] for t in old["traces"].values()))
++
++    def test_mismatching_machine_and_abi_are_not_a_complete_identity(self):
++        with platform(abi="arm64-v8a"),mock.patch.object(os,"uname",return_value=mock.Mock(machine="x86_64")):
++            with self.assertRaises(fs.Stop):rev.native_platform()
++
++if __name__=="__main__":unittest.main(verbosity=2)
+--- a/ci/test_revision_release.py
++++ b/ci/test_revision_release.py
+@@ -107,7 +107,8 @@
+                 if argv==["/system/bin/getenforce"]:return observed["selinux"]+"\n"
+                 self.assertEqual(argv[0],"/system/bin/getprop")
+                 return {"ro.product.cpu.abi":observed["abi"],"ro.build.version.sdk":observed["api"],
+-                        "ro.build.version.sdk_minor":observed["sdk_minor"],"ro.kernel.qemu":str(int(observed["emulator"]))}[argv[1]]+"\n"
++                        "ro.build.version.sdk_minor":observed["sdk_minor"],"ro.build.version.sdk_full":"",
++                        "ro.boot.qemu":"","ro.kernel.qemu":str(int(observed["emulator"]))}[argv[1]]+"\n"
+             stack.enter_context(mock.patch.object(subprocess,"check_output",side_effect=operating_system))
+             bridge=stack.enter_context(mock.patch.object(rev.phone,"pinned_bridge"))
+             token=stack.enter_context(mock.patch.object(rev.phone,"token",return_value="fixture"))
+@@ -130,7 +131,7 @@
+         arm=copy.deepcopy(self.a)
+         for r in arm["phases"].values():r["identity"]["api"]="36"
+         with self.assertRaises(fs.Stop):
+-            release.compatibility(self.l,self.x,arm,arm["phases"]["app-pre"]["identity"])
++            release.compatibility(self.l,self.x,arm,dict(arm["phases"]["app-pre"]["identity"],emulator=False))
+     def test_export_relative_to_the_callers_directory(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             cwd=Path(tmp)/"launch";cwd.mkdir()
+@@ -171,6 +172,11 @@
+     def test_denial_is_a_distinct_capability_and_original_suite_is_red(self):
+         result=release.check_android(self.device);self.assertEqual(set(result["aliases"].values()),{"fixture_denied"})
+         self.assertFalse(self.pre["suite"]["passed"]);self.assertEqual(self.pre["suite"]["ok"],89)
++    def test_independent_verifier_rejects_guest_error_in_an_otherwise_complete_phase(self):
++        for key in ("error","diagnostic"):
++            d=copy.deepcopy(self.x)
++            d["phases"]["app-pre"][key]="fixture"
++            with self.subTest(key=key),self.assertRaises(fs.Stop):release.check_android(d)
+     def test_two_labels_are_not_two_passes(self):
+         self.pre["suite"].update(ok=91,passed=True);self.blocked()
+     def test_other_legacy_failure_blocks(self):
+@@ -208,18 +214,25 @@
+     def test_original_stage_b_unrelated_error_is_a_hold(self):
+         self.device["stage_b"]=self.device["stage_b"].replace("EACCES","EPERM");self.blocked()
+     def test_authenticated_same_release_and_distinct_target_required(self):
+-        target=self.a["phases"]["app-pre"]["identity"]
++        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
+         release.compatibility(self.l,self.x,self.a,target)
+         for linux_d,x,arm,t in [(self.l,self.x,self.x,target),(self.l,self.x,self.a,dict(target,api="35")),
+                                 (dict(self.l,commit="f"*40),self.x,self.a,target),(dict(self.l,proof="a"*64),self.x,self.a,target)]:
+             with self.subTest(t=t),self.assertRaises(fs.Stop):release.compatibility(linux_d,x,arm,t)
++    def test_install_target_with_emulator_or_unobserved_indicator_is_refused(self):
++        target=dict(self.a["phases"]["app-pre"]["identity"])
++        for value in (True,None,0,"0"):
++            with self.subTest(value=value),self.assertRaises(fs.Stop):
++                release.compatibility(self.l,self.x,self.a,dict(target,emulator=value))
++        del target["emulator"]
++        with self.assertRaises(fs.Stop):release.compatibility(self.l,self.x,self.a,target)
+     def test_installer_rejects_different_arm_minor_or_page_size(self):
+-        arm=self.a["phases"]["app-pre"]["identity"]
++        arm=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
+         for change in (dict(sdk_minor="0"),dict(page_bytes=4096)):
+             with self.subTest(change=change),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                 release.compatibility(self.l,self.x,self.a,dict(arm,**change))
+     def test_installer_rejects_permissive_and_unobserved_target(self):
+-        arm=self.a["phases"]["app-pre"]["identity"]
++        arm=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
+         for value in ("Permissive","Disabled",None):
+             with self.subTest(value=value),self.assertRaisesRegex(fs.Stop,"matching_disposable_evidence_required"):
+                 release.compatibility(self.l,self.x,self.a,dict(arm,selinux=value))
+@@ -231,7 +244,7 @@
+             p=Path(tmp)/"d.json";raw=fs.wire(self.device);p.write_bytes(raw)
+             with self.assertRaises((fs.Stop,KeyError)):install.read_attestation(p,fs.sha(raw))
+     def test_install_interruption_leaves_the_live_name_unused(self):
+-        target=self.a["phases"]["app-pre"]["identity"];pins=["1"*64,"2"*64,"3"*64]
++        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False);pins=["1"*64,"2"*64,"3"*64]
+         with tempfile.TemporaryDirectory() as tmp,fs.root(Path(tmp)) as parent:
+             with mock.patch.object(os,"rename",side_effect=OSError("injected publication error")),self.assertRaises(OSError):
+                 release.install_tree(parent,target,pins)
+--- a/revision.py
++++ b/revision.py
+@@ -360,26 +360,98 @@
+         except (fs.Stop,b.Stop,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
+             print(tid,"paused")
+ 
++class PlatformRefusal(fs.Stop):
++    def __init__(self, observed, failures):
++        self.diagnostic={"stage":"identity","observed":observed,"failures":failures}
++        super().__init__("native_platform_unverified: "+", ".join(sorted(failures)))
++
++def sdk_minor_from_properties(api, minor, full):
++    # API 36 introduced minor SDKs. Released Android branches use either a
++    # separate minor field or a full version such as "37.2" (or "37" for .0).
++    checked=[]
++    if minor:
++        fs.need(re.fullmatch(r"0|[1-9][0-9]{0,2}",minor),"invalid_sdk_minor_property")
++        checked.append(minor)
++    if full:
++        match=re.fullmatch(r"([1-9][0-9]{0,2})(?:\.(0|[1-9][0-9]{0,2}))?",full)
++        fs.need(match and match[1]==api,"invalid_sdk_full_property")
++        checked.append(match[2] or "0")
++    fs.need(checked and len(set(checked))==1,"missing_or_conflicting_sdk_minor")
++    return checked[0]
++
+ def native_platform():
+-    def read(args):
+-        return subprocess.check_output(args, cwd="/", env={}, stdin=subprocess.DEVNULL,
+-                                       close_fds=True, text=True, timeout=5).strip()
+-    def prop(name):
+-        return read(["/system/bin/getprop", name])
+-    context=Path("/proc/self/attr/current").read_bytes().rstrip(b"\0\n").decode("ascii").split(":")
+-    fs.need(len(context)>=4 and context[:2]==["u","r"] and
+-            re.fullmatch(r"runas_app|untrusted_app(?:_[0-9]+)?",context[2]),"native_application_domain_required")
+-    # Android uses minor version zero when the minor property is unset.
+-    minor=prop("ro.build.version.sdk_minor") or "0"
+-    pages=os.sysconf("SC_PAGESIZE")
+-    fs.need(re.fullmatch(r"0|[1-9][0-9]{0,2}",minor),"invalid_android_sdk_minor")
+-    fs.need(pages in (4096,16384,65536),"unrecognized_kernel_page_size")
+-    enforcement=read(["/system/bin/getenforce"])
+-    fs.need(enforcement=="Enforcing","native_selinux_not_enforcing")
+-    return dict(abi=prop("ro.product.cpu.abi"),api=prop("ro.build.version.sdk"),uname=os.uname().machine,
+-                domain=context[2],emulator=prop("ro.kernel.qemu")=="1",sdk_minor=minor,page_bytes=pages,selinux=enforcement)
++    observed={};failures={}
++    def diagnostic_text(value):
++        if isinstance(value,bytes):value=value.decode("utf-8","replace")
++        return " ".join((value or "").split())[:180]
++
++    def measure(field, reader, *args):
++        try:
++            value=reader(*args)
++            if isinstance(value,str):
++                fs.need(value.isascii(),"non_ascii_platform_value")
++                fs.need(len(value)<=128 and all(32<=ord(c)<127 for c in value),"invalid_platform_value")
++            observed[field]=value
++            return value
++        except subprocess.CalledProcessError as exc:
++            failures[field]=dict(kind="command_failed",rc=exc.returncode,
++                                 stderr=diagnostic_text(exc.stderr),stdout=diagnostic_text(exc.output))
++        except subprocess.TimeoutExpired:
++            failures[field]=dict(kind="timeout")
++        except OSError as exc:
++            failures[field]=dict(kind="os_error",errno=exc.errno)
++        except AttributeError:
++            failures[field]=dict(kind="unavailable")
++        except (ValueError,fs.Stop) as exc:
++            failures[field]=dict(kind="invalid",reason=diagnostic_text(str(exc)))
++        return None
++
++    def read(*args):
++        return subprocess.check_output(list(args),cwd="/",env={},stdin=subprocess.DEVNULL,stderr=subprocess.PIPE,
++                                       close_fds=True,text=True,timeout=5).strip()
++    def domain():
++        parts=Path("/proc/self/attr/current").read_bytes().rstrip(b"\0\n").decode("ascii").split(":")
++        fs.need(len(parts)>=4 and parts[:2]==["u","r"] and
++                re.fullmatch(r"runas_app|untrusted_app(?:_[0-9]+)?",parts[2]),"native_application_domain_required")
++        return parts[2]
++    def prop(field,name):return measure(field,read,"/system/bin/getprop",name)
++    process_domain=measure("domain",domain)
++    abi=prop("abi","ro.product.cpu.abi")
++    api=prop("api","ro.build.version.sdk")
++    uname=measure("uname",lambda:os.uname().machine)
++    flag=prop("qemu","ro.kernel.qemu")
++    boot_flag=prop("boot_qemu","ro.boot.qemu")
++    pages=measure("page_bytes",lambda:os.sysconf("SC_PAGESIZE"))
++    enforcement=measure("selinux",read,"/system/bin/getenforce")
++    if abi not in ("arm64-v8a","x86_64"):failures.setdefault("abi",dict(kind="unrecognized"))
++    if uname not in ("aarch64","x86_64"):failures.setdefault("uname",dict(kind="unrecognized"))
++    if abi in ("arm64-v8a","x86_64") and uname!={"arm64-v8a":"aarch64","x86_64":"x86_64"}[abi]:
++        failures.setdefault("uname",dict(kind="abi_mismatch"))
++    if flag not in ("","0","1"):failures.setdefault("qemu",dict(kind="unrecognized"))
++    if boot_flag not in ("","0","1"):failures.setdefault("boot_qemu",dict(kind="unrecognized"))
++    if {flag,boot_flag}=={"0","1"}:failures["qemu"]=dict(kind="conflicting_indicators")
++    if type(pages) is not int or pages not in (4096,16384,65536):
++        failures.setdefault("page_bytes",dict(kind="unrecognized"))
++    if enforcement!="Enforcing":failures.setdefault("selinux",dict(kind="enforcement_unverified"))
++    minor=None
++    if not re.fullmatch(r"[1-9][0-9]{0,2}",api or ""):
++        failures.setdefault("api",dict(kind="unrecognized"))
++    elif int(api)<36:
++        minor="0"
++    else:
++        minor_prop=prop("sdk_minor_property","ro.build.version.sdk_minor")
++        full=prop("sdk_full_property","ro.build.version.sdk_full")
++        if minor_prop is not None and full is not None:
++            minor=measure("sdk_minor",sdk_minor_from_properties,api,minor_prop,full)
++    if minor is not None:observed["sdk_minor"]=minor
++    if failures:raise PlatformRefusal(observed,failures)
++    # Android's emulator indicator is asserted by "1". Absent flags on an
++    # operator-identified phone are conventional; this is not hardware attestation.
++    return dict(abi=abi,api=api,uname=uname,domain=process_domain,emulator="1" in (flag,boot_flag),
++                sdk_minor=minor,page_bytes=pages,selinux=enforcement)
+ 
+ def commissioning_marker(identity):
++    fs.need(identity.get("emulator") is False,"physical_install_target_required")
+     fields=("abi","api","uname","domain","emulator","sdk_minor","page_bytes","selinux")
+     return fs.wire(dict(version=2,policy=POLICY,build=build(),platform={k:identity[k] for k in fields}))
+ 
+--- a/revision_release.py
++++ b/revision_release.py
+@@ -1,4 +1,6 @@
+ """Independently verify create-only capability dossiers before any phone installation."""
++import base64
++import binascii
+ import fcntl
+ import os
+ from pathlib import Path
+@@ -19,13 +21,14 @@
+ 
+ SCHEMA="freedom-create-only-evidence-3"
+ EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
+-          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":36}
++          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":38,"collection":16}
+ PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
+         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
+         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
+         "ci/test_harness.py","ci/test_publish.py","ci/release_checks.py","ci/tty_host.py","ci/verify_evidence.py",
+         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
+-        ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","evidence/v31-historical-linux-traces.json")
++        ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
++        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json")
+ def proof_hash():
+     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
+ def header(kind,commit):
+@@ -98,14 +101,62 @@
+ 
+ def android_dossier(session,phases,host_boot,commit,stage_b,errors=None):
+     return dict(header("android",commit),session=session,phases=phases,host_boot=host_boot,stage_b=stage_b,phase_errors={} if errors is None else errors)
++
++def rejection_detail(item,name,session):
++    # Only quote a complete, hash-checked record from this phase and session.
++    # Even a valid negative record can never enter the successful verification path.
++    unavailable={"detail":"guest_record_unavailable"}
++    if not isinstance(item,dict) or item.get("raw_complete") is not True:
++        return unavailable
++    length=item.get("raw_bytes")
++    encoded=item.get("raw_b64")
++    if type(length) is not int or not 0<length<=4096 or not isinstance(encoded,str) or len(encoded)!=4*((length+2)//3):
++        return unavailable
++    try:
++        raw=base64.b64decode(encoded,validate=True)
++        if len(raw)!=length or fs.sha(raw)!=item.get("raw_sha256"):return unavailable
++        record=fs.decode(raw)
++    except (ValueError,binascii.Error,fs.Stop):
++        return unavailable
++    if not isinstance(record,dict) or record.get("phase")!=name or record.get("session")!=session:
++        return unavailable
++    result={"guest_sha256":fs.sha(raw)}
++    error=record.get("error")
++    if isinstance(error,str):result["error"]=error[:300]
++    diagnostic=record.get("diagnostic")
++    if not isinstance(diagnostic,dict):return result
++    if diagnostic.get("stage") in ("identity","domain","steps"):result["stage"]=diagnostic["stage"]
++    fields=("abi","api","domain","page_bytes","qemu","boot_qemu","selinux","uname","sdk_minor","sdk_minor_property","sdk_full_property")
++    observed=diagnostic.get("observed")
++    if isinstance(observed,dict):
++        result["observed"]={field:observed[field] for field in fields if field in observed
++                            and (type(observed[field]) is int or (type(observed[field]) is str and len(observed[field])<=128))}
++    issues=diagnostic.get("failures")
++    if isinstance(issues,dict):
++        checks={}
++        for field in fields:
++            details=issues.get(field)
++            if isinstance(details,dict):
++                checks[field]={k:v[:180] if isinstance(v,str) else v for k,v in details.items()
++                               if k in ("kind","rc","errno","stderr","stdout","reason") and type(v) in (int,str)}
++        result["failures"]=checks
++    return result
++
+ def check_android(d):
+     check_header(d,"android")
+     import native_phase
+     session=d["session"];phases=d["phases"];boot=d["host_boot"]
+-    fs.need(re.fullmatch("[0-9a-f]{32}",session) and set(phases)=={"app-pre","app-post","runas-pre","runas-post"}
+-            and d["phase_errors"]=={} and type(boot["before"]) is int and type(boot["after"]) is int and boot["after"]>boot["before"]>=0,
++    fs.need(isinstance(session,str) and re.fullmatch("[0-9a-f]{32}",session)
++            and isinstance(boot,dict) and type(boot.get("before")) is int and type(boot.get("after")) is int and boot["after"]>boot["before"]>=0,
+             "missing_physical_boot_or_phase")
+     fs.need(boot.get("selinux_before")==boot.get("selinux_after")=="Enforcing","selinux_enforcement_unproved")
++    required={"app-pre","app-post","runas-pre","runas-post"}
++    errors=d["phase_errors"]
++    fs.need(isinstance(phases,dict) and isinstance(errors,dict),"invalid_phase_collection")
++    if set(phases)!=required or errors:
++        summary=dict(host_boot=[boot["before"],boot["after"]],missing=sorted(required-set(phases)),
++                     rejections={name:rejection_detail(errors[name],name,session) for name in sorted(required & errors.keys())})
++        raise fs.Stop("incomplete_android_phases "+fs.wire(summary).decode("ascii").strip())
+     exe=str(phone.PREFIX/"bin/python");checker=str(phone.HOME/"freedom-finish-lab/checker.py")
+     argv=[exe,"-I","-S","-B",checker];pair={"verify":argv,"diagnose":argv+["diagnose"]}
+     seen_boot=None;device=None;outcomes={};observations=set()
+@@ -121,7 +172,8 @@
+         loc=(identity["abi"],identity["api"],identity["uname"],identity["sdk_minor"],identity["page_bytes"])
+         fs.need(device is None or device==loc,"mixed_emulator_records");device=loc
+         for stage,row in (("pre",pre),("post",post)):
+-            fs.need(row["phase"]==lane+"-"+stage and row["session"]==session and
++            fs.need(set(row)=={"phase","session","identity","steps","passed"} and
++                    row["phase"]==lane+"-"+stage and row["session"]==session and
+                     set(row["steps"])==set(native_phase.STEPS[stage]),"foreign_or_incomplete_phase")
+             vals=row["steps"].values()
+             fs.need(all(type(v.get("passed")) is bool for v in vals) and
+@@ -198,7 +250,7 @@
+             and a["abi"]==target["abi"]=="arm64-v8a" and a["uname"]==target["uname"]=="aarch64"
+             and a["api"]==target["api"]=="37" and a["domain"]==target["domain"] and
+             a["sdk_minor"]==target.get("sdk_minor") and a["page_bytes"]==target.get("page_bytes") and
+-            target.get("selinux")=="Enforcing" and
++            target.get("selinux")=="Enforcing" and target.get("emulator") is False and
+             re.fullmatch(r"untrusted_app(?:_[0-9]+)?",a["domain"]),"matching_disposable_evidence_required")
+ def install_tree(home,target,pins):
+     name=rev.DIRECTORY.name

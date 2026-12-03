@@ -15,7 +15,7 @@ import custody as fs,lab
 
 MODULES={"worker":"test_finish","regressions":"test_native","revision":"test_revision","positive-alias":"test_revision_alias_host",
          "harness":"test_harness","publisher":"test_publish","legacy-commission":"release_checks",
-         "trace-parser":"test_trace","dossier":"test_revision_release"}
+         "trace-parser":"test_trace","dossier":"test_revision_release","collection":"test_collection"}
 ALIAS={"Mission.test_hardlink_source","Mission.test_hardlink_protected"}
 
 def suite(key):

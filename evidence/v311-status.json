@@ -1,0 +1,150 @@
+{
+  "baseline": {
+    "android": {
+      "abi": "x86_64",
+      "api": "35",
+      "arm": "SKIPPED",
+      "first_failed_guest_probe": "UNRECOVERABLE from retained evidence",
+      "host_boot": {
+        "after": 2,
+        "before": 1,
+        "selinux_after": "Enforcing",
+        "selinux_before": "Enforcing"
+      },
+      "legacy_acceptance": "BLOCKED",
+      "legacy_link_errno": "EACCES",
+      "original_verifier": "missing_physical_boot_or_phase",
+      "phase_errors": {
+        "app-post": "'identity'",
+        "app-pre": "'identity'",
+        "runas-post": "'identity'",
+        "runas-pre": "'identity'"
+      },
+      "retained_guest_phase_count": 0,
+      "stage_a": "PASS"
+    },
+    "archive_sha256": "0dfb8c9d0eb26eefb51dd6426e7b98298ec80a1f52ddede7b267ee8168cad507",
+    "artifacts": {
+      "android": {
+        "artifact_id": 15591663102,
+        "evidence": "evidence/v31-ci/revision-android.json",
+        "job_id": 143380258722,
+        "raw_sha256": "d33e29fa342af420674a21e4ad50b5d42f5877f60ebf779c84eda5c448b54bda",
+        "zip_sha256": "20d4e472209b65870b52e062b7494db80fb33488b156bb3efb3250627100a00f"
+      },
+      "linux": {
+        "artifact_id": 15591992635,
+        "evidence": "evidence/v31-ci/revision-linux.json",
+        "job_id": 143380258194,
+        "raw_sha256": "13b18036a62c3246b4ce194fb1828d6ff663048622ba49796c07e6c1e63baf90",
+        "zip_sha256": "882a5c5055da336fdc1e373e57b2dffeb0bc86ab745926ac578dcfb1ec8a78d0"
+      }
+    },
+    "base_commit": "9b1f3dec742576d7a01f756100a0291829de42f2",
+    "base_tree": "9af3f9eeb050deadfc066eb92391611d15540a02",
+    "github_run": "https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/46858222930",
+    "independent_android_verifier_job": 143382538909,
+    "linux": {
+      "checks": 252,
+      "dossier_validation": "PASS in original v3.1",
+      "mode_traces": {
+        "diagnose": true,
+        "verify": true
+      }
+    },
+    "result": "completed/failure",
+    "tree_blobs": 121,
+    "verification": "Original archive verified against Git blob IDs. CI archive digests and inner JSON hashes matched the two copies from GitHub and Luna. The old verifier was executed on both original JSON documents.",
+    "verified_archive_files": 117
+  },
+  "gates": {
+    "current_complete_linux": "PENDING fresh CI live observations",
+    "current_free_model_authored_patch": "UNVERIFIED",
+    "current_native_arm64": "UNVERIFIED",
+    "current_native_x86": "UNVERIFIED",
+    "legacy_alias": "Genuine existing-file hard-link rejection and both original tests remain mandatory.",
+    "next": "Use the single publish command in README.md to launch the disposable lab from the existing GitHub login.",
+    "physical_phone": "HOLD",
+    "scheduled_phone_coding_delivery": "UNVERIFIED",
+    "tools": "No local emulator, SDK, adb, /dev/kvm or GitHub CLI login. The connected lab Git data write returned HTTP 403."
+  },
+  "host": {
+    "functional_checks": [
+      "PASS ci/verify_evidence.py exit 0",
+      "PASS ci/verify_revision_evidence.py exit 0",
+      "PASS ci/tty_host.py exit 0",
+      "PASS lab.py exit 0",
+      "PASS ci/revision_lab.py demo exit 0",
+      "PASS ci/revision_lab.py tty exit 0"
+    ],
+    "linux": {
+      "complete_linux_gate": false,
+      "pending_or_failed": [
+        "ci/observe.py",
+        "ci/observe.py diagnose"
+      ],
+      "unit_tests_passed": 270,
+      "unit_tests_required": 270
+    },
+    "live_checker_observer": "Two fresh launches exit 2 locally: PTRACE_TRACEME EPERM. Earlier CI traces qualify only their own release.",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "system": "linux",
+    "uid": 1000,
+    "workflow_tests_passed": 6,
+    "workflow_tests_required": 6
+  },
+  "proof_suite_sha256": "a6623f7280e82081af9d8ae969f4405ed6b9939f08f3ffc1562d6c321c6cb792",
+  "regression": {
+    "emulator_identity": "Two fixed QEMU property reads. Explicit conflicting/invalid values block. Both empty conventionally means no emulator indication and does not authenticate physical hardware.",
+    "independent_review": "Independent code review identified install target emulator acceptance and insufficient visibility of observed failure values. Both have regression controls and corrections.",
+    "missing_guest_reply": "Unattributed, malformed and truncated input can only block. No verifier quotes an unbound guest error.",
+    "negative_control": "Controlled OS read denial, genuine native producer + collector + checkpoint + independent verifier. Zero edits, 4 same-session rejected receipts, externally supplied boot 1 to 2. No device attestation.",
+    "stock": "Run new suite against actual v3.1 and its verified inputs. Producer/collector reproduces loss on all four phase names."
+  },
+  "release": "FREEDOM Native v3.1.1",
+  "runtime_sha256": "1343d6f9820f64a5106d14e7c46204df9d3888d14dcbcb3d13f6e432cd63a7c5",
+  "synthetic_pilot": {
+    "author": "bounded-local-search",
+    "created": [
+      "adjust.r1.py"
+    ],
+    "exhaustive": [
+      55,
+      405,
+      405
+    ],
+    "live_provider_requests": 0,
+    "local_terminal_approvals": 1,
+    "replaced": [],
+    "report_sha256": "e8df7ca9d318d6acb8013fd120ab8540d19e904aef90dd34849c9276407c258f",
+    "same_inode_on_replay": true,
+    "seal_returned_identical": true,
+    "seal_sha256": "f4590f21b192a015ff17a556655ae34992d2e0be0cee029e888bba7c459be515",
+    "source_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc",
+    "status": "PASS",
+    "supplied": [
+      2,
+      5,
+      5
+    ],
+    "transport": "fixture",
+    "upload_attempts": 2
+  },
+  "unchanged": {
+    "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+    "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+    "ci/commission.sh": "6137580e246adfe9fa3ea804a291883e280956f8fdf35530e1733075a3101cfe",
+    "ci/stage_a.sh": "d659de9157c5577e57be130440594aa0b1b26b5a3157a92bb56512922dbfde06",
+    "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+    "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+    "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+    "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+    "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+    "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+    "test_finish.py": "7ba68662b7b2cde201f7f90808415851519a31d99fbd24ccaaadace11984b63e",
+    "test_native.py": "df951e7054e85ca76e02dcb5a101566a5ce1bfcf07eb6fabcfa2a67010832a5f",
+    "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+  },
+  "verification_date_Asia_Jakarta": "2026-12-03"
+}

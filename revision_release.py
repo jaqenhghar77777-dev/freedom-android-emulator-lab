@@ -1,4 +1,6 @@
 """Independently verify create-only capability dossiers before any phone installation."""
+import base64
+import binascii
 import fcntl
 import os
 from pathlib import Path
@@ -19,13 +21,14 @@ import worker as w
 
 SCHEMA="freedom-create-only-evidence-3"
 EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
-          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":36}
+          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":38,"collection":16}
 PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
         "ci/test_harness.py","ci/test_publish.py","ci/release_checks.py","ci/tty_host.py","ci/verify_evidence.py",
         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
-        ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","evidence/v31-historical-linux-traces.json")
+        ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
+        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json")
 def proof_hash():
     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
 def header(kind,commit):
@@ -98,14 +101,62 @@ def stage_b_status(text,abi):
 
 def android_dossier(session,phases,host_boot,commit,stage_b,errors=None):
     return dict(header("android",commit),session=session,phases=phases,host_boot=host_boot,stage_b=stage_b,phase_errors={} if errors is None else errors)
+
+def rejection_detail(item,name,session):
+    # Only quote a complete, hash-checked record from this phase and session.
+    # Even a valid negative record can never enter the successful verification path.
+    unavailable={"detail":"guest_record_unavailable"}
+    if not isinstance(item,dict) or item.get("raw_complete") is not True:
+        return unavailable
+    length=item.get("raw_bytes")
+    encoded=item.get("raw_b64")
+    if type(length) is not int or not 0<length<=4096 or not isinstance(encoded,str) or len(encoded)!=4*((length+2)//3):
+        return unavailable
+    try:
+        raw=base64.b64decode(encoded,validate=True)
+        if len(raw)!=length or fs.sha(raw)!=item.get("raw_sha256"):return unavailable
+        record=fs.decode(raw)
+    except (ValueError,binascii.Error,fs.Stop):
+        return unavailable
+    if not isinstance(record,dict) or record.get("phase")!=name or record.get("session")!=session:
+        return unavailable
+    result={"guest_sha256":fs.sha(raw)}
+    error=record.get("error")
+    if isinstance(error,str):result["error"]=error[:300]
+    diagnostic=record.get("diagnostic")
+    if not isinstance(diagnostic,dict):return result
+    if diagnostic.get("stage") in ("identity","domain","steps"):result["stage"]=diagnostic["stage"]
+    fields=("abi","api","domain","page_bytes","qemu","boot_qemu","selinux","uname","sdk_minor","sdk_minor_property","sdk_full_property")
+    observed=diagnostic.get("observed")
+    if isinstance(observed,dict):
+        result["observed"]={field:observed[field] for field in fields if field in observed
+                            and (type(observed[field]) is int or (type(observed[field]) is str and len(observed[field])<=128))}
+    issues=diagnostic.get("failures")
+    if isinstance(issues,dict):
+        checks={}
+        for field in fields:
+            details=issues.get(field)
+            if isinstance(details,dict):
+                checks[field]={k:v[:180] if isinstance(v,str) else v for k,v in details.items()
+                               if k in ("kind","rc","errno","stderr","stdout","reason") and type(v) in (int,str)}
+        result["failures"]=checks
+    return result
+
 def check_android(d):
     check_header(d,"android")
     import native_phase
     session=d["session"];phases=d["phases"];boot=d["host_boot"]
-    fs.need(re.fullmatch("[0-9a-f]{32}",session) and set(phases)=={"app-pre","app-post","runas-pre","runas-post"}
-            and d["phase_errors"]=={} and type(boot["before"]) is int and type(boot["after"]) is int and boot["after"]>boot["before"]>=0,
+    fs.need(isinstance(session,str) and re.fullmatch("[0-9a-f]{32}",session)
+            and isinstance(boot,dict) and type(boot.get("before")) is int and type(boot.get("after")) is int and boot["after"]>boot["before"]>=0,
             "missing_physical_boot_or_phase")
     fs.need(boot.get("selinux_before")==boot.get("selinux_after")=="Enforcing","selinux_enforcement_unproved")
+    required={"app-pre","app-post","runas-pre","runas-post"}
+    errors=d["phase_errors"]
+    fs.need(isinstance(phases,dict) and isinstance(errors,dict),"invalid_phase_collection")
+    if set(phases)!=required or errors:
+        summary=dict(host_boot=[boot["before"],boot["after"]],missing=sorted(required-set(phases)),
+                     rejections={name:rejection_detail(errors[name],name,session) for name in sorted(required & errors.keys())})
+        raise fs.Stop("incomplete_android_phases "+fs.wire(summary).decode("ascii").strip())
     exe=str(phone.PREFIX/"bin/python");checker=str(phone.HOME/"freedom-finish-lab/checker.py")
     argv=[exe,"-I","-S","-B",checker];pair={"verify":argv,"diagnose":argv+["diagnose"]}
     seen_boot=None;device=None;outcomes={};observations=set()
@@ -121,7 +172,8 @@ def check_android(d):
         loc=(identity["abi"],identity["api"],identity["uname"],identity["sdk_minor"],identity["page_bytes"])
         fs.need(device is None or device==loc,"mixed_emulator_records");device=loc
         for stage,row in (("pre",pre),("post",post)):
-            fs.need(row["phase"]==lane+"-"+stage and row["session"]==session and
+            fs.need(set(row)=={"phase","session","identity","steps","passed"} and
+                    row["phase"]==lane+"-"+stage and row["session"]==session and
                     set(row["steps"])==set(native_phase.STEPS[stage]),"foreign_or_incomplete_phase")
             vals=row["steps"].values()
             fs.need(all(type(v.get("passed")) is bool for v in vals) and
@@ -198,7 +250,7 @@ def compatibility(linux,x86,arm,target):
             and a["abi"]==target["abi"]=="arm64-v8a" and a["uname"]==target["uname"]=="aarch64"
             and a["api"]==target["api"]=="37" and a["domain"]==target["domain"] and
             a["sdk_minor"]==target.get("sdk_minor") and a["page_bytes"]==target.get("page_bytes") and
-            target.get("selinux")=="Enforcing" and
+            target.get("selinux")=="Enforcing" and target.get("emulator") is False and
             re.fullmatch(r"untrusted_app(?:_[0-9]+)?",a["domain"]),"matching_disposable_evidence_required")
 def install_tree(home,target,pins):
     name=rev.DIRECTORY.name
