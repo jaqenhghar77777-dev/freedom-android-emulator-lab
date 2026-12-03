@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test only the single disposable emulator attached to this public lab job.
 set -euo pipefail
-[[ $# == 0 || ( $# == 1 && "$1" == collect ) ]] || exit 20
+[[ $# == 0 || ( $# == 1 && ( "$1" == collect || "$1" == collect-lab ) ) ]] || exit 20
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == jaqenhghar77777-dev/freedom-android-emulator-lab ]]
 serial=$(adb get-serialno)
 [[ "$serial" =~ ^emulator-[0-9]+$ && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
@@ -33,7 +33,9 @@ if ! adb shell "run-as com.termux $p/bin/env -i HOME=$h PREFIX=$p TMPDIR=$p/tmp 
     echo "Observer package unavailable. The trace probe will record its own result."
 fi
 n=0
-python3 -I -S -B ci/android_host.py stage-b-record || n=$?
+mode=()
+if [[ "${1:-}" == collect-lab ]]; then mode+=(lab-observed); fi
+python3 -I -S -B ci/android_host.py stage-b-record "${mode[@]}" || n=$?
 echo "FREEDOM_FINAL legacy_stage_b_rc=$b legacy_phases_rc=$n"
 if [[ "$n" != 0 && ! -e revision-android.json && -s revision-android.preboot.json ]]; then
     cp revision-android.preboot.json revision-android.json
@@ -42,7 +44,7 @@ fi
 if [[ -f revision-android.json ]]; then shasum -a 256 revision-android.json; fi
 legacy=fail
 if [[ "$b" == 0 && "$n" == 0 ]]; then legacy=pass; fi
-if [[ "${1:-}" == collect ]]; then
+if [[ "${1:-}" == collect || "${1:-}" == collect-lab ]]; then
     [[ -s revision-android.json ]] || { echo "No raw Android observations"; exit 1; }
     (set -C; printf '%s\n' "$legacy" > legacy-result.txt)
     exit 0

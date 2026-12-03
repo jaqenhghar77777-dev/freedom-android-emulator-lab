@@ -21,14 +21,15 @@ import worker as w
 
 SCHEMA="freedom-create-only-evidence-3"
 EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
-          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":38,"collection":16}
+          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
 PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
         "ci/test_harness.py","ci/test_publish.py","ci/release_checks.py","ci/tty_host.py","ci/verify_evidence.py",
         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
         ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
-        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json")
+        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json",
+        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json")
 def proof_hash():
     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
 def header(kind,commit):
@@ -142,8 +143,30 @@ def rejection_detail(item,name,session):
         result["failures"]=checks
     return result
 
+def check_shell_sample(sample):
+    fs.need(isinstance(sample,dict) and set(sample)=={"serial","uid","domain","boot_id","boot_count","enforcement"} and
+            sample["uid"]=="2000" and sample["domain"]=="u:r:shell:s0" and sample["enforcement"]=="Enforcing" and
+            re.fullmatch(r"emulator-[0-9]{1,6}",sample["serial"]) and commission.boot_uuid(sample["boot_id"]) and
+            re.fullmatch(r"0|[1-9][0-9]{0,8}",sample["boot_count"]),"unverified_shell_enforcement_sample")
+
+def check_shell_bracket(bracket,row):
+    fs.need(isinstance(bracket,dict) and set(bracket)=={"before","after","phase_sha256"},"incomplete_shell_bracket")
+    before,after=bracket["before"],bracket["after"]
+    check_shell_sample(before)
+    check_shell_sample(after)
+    fs.need(before==after and bracket["phase_sha256"]==fs.sha(fs.wire(row)),"shell_phase_or_boot_mismatch")
+    return before
+
 def check_android(d):
     check_header(d,"android")
+    return check_android_steps(d)
+
+def check_android_lab(d):
+    check_header(d,"android-observed-lab")
+    result=check_android_steps(d,lab_observed=True)
+    return dict(result,scope="disposable-lab",phone_commissioning="HOLD")
+
+def check_android_steps(d,*,lab_observed=False):
     import native_phase
     session=d["session"];phases=d["phases"];boot=d["host_boot"]
     fs.need(isinstance(session,str) and re.fullmatch("[0-9a-f]{32}",session)
@@ -156,7 +179,16 @@ def check_android(d):
     if set(phases)!=required or errors:
         summary=dict(host_boot=[boot["before"],boot["after"]],missing=sorted(required-set(phases)),
                      rejections={name:rejection_detail(errors[name],name,session) for name in sorted(required & errors.keys())})
+        if lab_observed:
+            summary["collector_errors"]={name:errors[name][:180] for name in sorted(required & errors.keys())
+                                         if isinstance(errors[name],str)}
         raise fs.Stop("incomplete_android_phases "+fs.wire(summary).decode("ascii").strip())
+    samples={}
+    if lab_observed:
+        brackets=d.get("shell_brackets")
+        fs.need(isinstance(brackets,dict) and set(brackets)==required,"missing_shell_brackets")
+        samples={name:check_shell_bracket(brackets[name],phases[name]) for name in sorted(required)}
+        fs.need(len({sample["serial"] for sample in samples.values()})==1,"mixed_shell_devices")
     exe=str(phone.PREFIX/"bin/python");checker=str(phone.HOME/"freedom-finish-lab/checker.py")
     argv=[exe,"-I","-S","-B",checker];pair={"verify":argv,"diagnose":argv+["diagnose"]}
     seen_boot=None;device=None;outcomes={};observations=set()
@@ -164,7 +196,7 @@ def check_android(d):
     for lane in ("runas","app"):
         pre,post=phases[lane+"-pre"],phases[lane+"-post"];identity=pre["identity"]
         native_phase.check_domain(lane,identity)
-        fs.need(identity.get("selinux")=="Enforcing" and
+        fs.need(
                 re.fullmatch(r"0|[1-9][0-9]{0,2}",identity.get("sdk_minor","")) and
                 type(identity.get("page_bytes")) is int and identity["page_bytes"] in (4096,16384,65536),
                 "incomplete_native_platform_measurement")
@@ -172,7 +204,16 @@ def check_android(d):
         loc=(identity["abi"],identity["api"],identity["uname"],identity["sdk_minor"],identity["page_bytes"])
         fs.need(device is None or device==loc,"mixed_emulator_records");device=loc
         for stage,row in (("pre",pre),("post",post)):
-            fs.need(set(row)=={"phase","session","identity","steps","passed"} and
+            fields={"phase","session","identity","steps","passed"}
+            if lab_observed:
+                fields.add("lab_only")
+                fs.need(row.get("lab_only") is True,"missing_lab_phase_scope")
+            if lab_observed and "guest_enforcement_denial" in row:
+                fields.add("guest_enforcement_denial")
+                fs.need(native_phase.lab_guest_identity(row["guest_enforcement_denial"])==row["identity"],"unbound_guest_identity")
+            else:
+                fs.need(row["identity"].get("selinux")=="Enforcing","guest_enforcement_unverified")
+            fs.need(set(row)==fields and
                     row["phase"]==lane+"-"+stage and row["session"]==session and
                     set(row["steps"])==set(native_phase.STEPS[stage]),"foreign_or_incomplete_phase")
             vals=row["steps"].values()
@@ -203,6 +244,10 @@ def check_android(d):
                 and legacy["build"]==w.build() and legacy["same_seal"] is True and legacy["same_inodes_and_hashes"] is True and
                 legacy["partial_outcome"]=="OUTCOME_UNKNOWN" and legacy["distinct_kernel_boot_ids"] is True,
                 "inconsistent_recovery_evidence")
+        if lab_observed:
+            for stage,boot_key,boot_id in zip(("pre","post"),("before","after"),uuids):
+                sample=samples[lane+"-"+stage]
+                fs.need(sample["boot_id"]==boot_id and sample["boot_count"]==str(boot[boot_key]),"shell_reboot_evidence_mismatch")
         fs.need(seen_boot is None or seen_boot==uuids,"mixed_boot_pair");seen_boot=uuids
         if c["passed"] is not True:
             expected="positive_stage_b_record_required" if stage_b=="fixture_denied" else "failed_test_finish.py"
@@ -213,7 +258,7 @@ def check_android(d):
         outcomes[lane]=observed
     return dict(identity=phases["app-pre"]["identity"],aliases=outcomes,boot_pair=seen_boot)
 
-def check_ci_android(directory, environ):
+def check_ci_android(directory, environ, *, lab_observed=False):
     """Only a dossier matching the collector digest, checkout and requested guest can pass this CI job."""
     commit = environ.get("GITHUB_SHA", "")
     abi = environ.get("FREEDOM_EXPECT_ABI", "")
@@ -225,7 +270,7 @@ def check_ci_android(directory, environ):
     raw = prove_proposal.pinned(directory / "revision-android.json", pin, 524288)
     dossier = fs.decode(raw)
     fs.need(isinstance(dossier,dict) and dossier.get("commit")==commit, "different_ci_commit")
-    result = check_android(dossier)
+    result = check_android_lab(dossier) if lab_observed else check_android(dossier)
     identity = result["identity"]
     fs.need((identity["abi"], identity["api"])==(abi, api), "different_ci_target")
     return dict(result, commit=commit, dossier_sha256=pin)
@@ -299,10 +344,10 @@ if __name__=="__main__":
     args=sys.argv[1:]
     if args==["linux-proof"]:
         d=linux_dossier(os.environ["GITHUB_SHA"]);check_linux(d);print(fs.wire(d).decode().strip())
-    elif args==["check-android"]:
+    elif args in (["check-android"],["check-android-lab"]):
         try:
-            print(fs.wire(check_ci_android(Path.cwd(),os.environ)).decode().strip())
+            print(fs.wire(check_ci_android(Path.cwd(),os.environ,lab_observed=args==["check-android-lab"])).decode().strip())
         except (fs.Stop,OSError,ValueError,TypeError,KeyError) as exc:
             print("Android commissioning held:",str(exc),file=sys.stderr);sys.exit(2)
     elif len(args)==7 and args[0]=="install":install(args[1:])
-    else:sys.exit("Expected linux-proof, check-android or install with three reviewed file/hash pairs")
+    else:sys.exit("Expected linux-proof, check-android, check-android-lab or install with three reviewed file/hash pairs")

@@ -55,13 +55,14 @@ def denied():
     return subprocess.CalledProcessError(1, ["/system/bin/getenforce"], output="",
                                           stderr="getenforce: Couldn't get enforcing status: Permission denied\n")
 
-def run_guest(root, phase, **opts):
+def run_guest(root, phase, *, lab_observed=False, **opts):
     kit = root / "freedom-finish-lab"
     if not kit.exists():
         kit.mkdir(mode=0o700)
         with fs.root(kit) as fd: fs.create_file(fd, "session", NONCE.encode())
     lane, stage = phase.split("-")
     simulated = {k: {"passed": True} for k in guest.STEPS[stage]}
+    if stage=="post":simulated["commission"]["attestation"]={"fixture":True}
     with contextlib.ExitStack() as stack:
         stack.enter_context(mock.patch.object(guest, "KIT", kit))
         stack.enter_context(mock.patch.object(guest.phone, "HOME", root))
@@ -69,11 +70,97 @@ def run_guest(root, phase, **opts):
         stack.enter_context(mock.patch.object(guest.lab, "disposable", return_value=str(root)))
         stack.enter_context(platform(lane=lane, **opts))
         action = stack.enter_context(mock.patch.object(guest, "evaluate", return_value=simulated))
-        rc = guest.main([phase])
+        rc = guest.main([phase,"lab-observed"] if lab_observed else [phase])
     raw = (kit / (phase + ".json")).read_bytes()
     return rc, raw, action.call_count
 
 class Collection(unittest.TestCase):
+    def test_lab_transport_preserves_guest_denial_without_inventing_enforcement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rc,raw,actions=run_guest(Path(tmp),"app-pre",lab_observed=True,errors={"/system/bin/getenforce":denied()})
+        self.assertEqual((rc,actions),(0,1))
+        row=host.read_phase(raw,"app-pre",NONCE,lab_observed=True)
+        self.assertNotIn("selinux",row["identity"])
+        self.assertTrue(guest.denied_enforcement(row["guest_enforcement_denial"]))
+        with self.assertRaises(host.RejectedPhase):host.read_phase(raw,"app-pre",NONCE)
+
+    def test_lab_guest_stops_on_permissive_or_a_second_failed_measurement(self):
+        for opts in ({"enforcement":"Permissive"},{"page":-1,"errors":{"/system/bin/getenforce":denied()}},
+                     {"errors":{"/system/bin/getenforce":PermissionError(13,"denied")}},
+                     {"qemu":"0","boot_qemu":"0","errors":{"/system/bin/getenforce":denied()}}):
+            with self.subTest(opts=opts),tempfile.TemporaryDirectory() as tmp:
+                rc,raw,actions=run_guest(Path(tmp),"app-pre",lab_observed=True,**opts)
+                self.assertEqual((rc,actions),(1,0))
+                self.assertNotIn("identity",fs.decode(raw))
+
+    def test_observer_brackets_execution_and_retains_a_failed_final_read(self):
+        archived=fs.decode((ROOT/"evidence/v311-ci/revision-android.json").read_bytes())
+        with tempfile.TemporaryDirectory() as tmp,contextlib.ExitStack() as stack:
+            root=Path(tmp);stack.callback(os.chdir,Path.cwd());os.chdir(root)
+            Path("stage-b-record").write_text(archived["stage_b"])
+            device=mock.Mock()
+            good=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",
+                      boot_id="f0b77590-6ae4-4e21-a64b-7585a61dfa83",boot_count="1",enforcement="Enforcing")
+            denied_sample=dict(good,enforcement="Permissive")
+            # Reject runas-pre before launch. App-pre runs, but its closing
+            # sample is rejected. Postboot gets two bounded, successful pairs.
+            post=dict(good,boot_id="c3a7bb13-d08b-4253-950a-e2573a9d88d7",boot_count="2")
+            device.observe_enforcement.side_effect=[denied_sample,good,denied_sample,post,post,post,post]
+            def read(name,session,*,lab_observed):
+                self.assertTrue(lab_observed)
+                _,raw,_=run_guest(root,name,lab_observed=True,errors={"/system/bin/getenforce":denied()})
+                return host.read_phase(raw,name,session,lab_observed=True)
+            device.run.side_effect=read
+            device.reboot.return_value=archived["host_boot"]
+            device.adb.return_value.stdout=b""
+            stack.enter_context(mock.patch.object(host,"Emulator",return_value=device))
+            stack.enter_context(mock.patch.object(host.secrets,"token_hex",return_value=NONCE))
+            stack.enter_context(mock.patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_SHA":SHA}))
+            stack.enter_context(mock.patch.object(sys,"argv",["android_host.py","stage-b-record","lab-observed"]))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(host.main(save_raw=True),1)
+            data=fs.decode(Path("revision-android.json").read_bytes())
+            self.assertEqual(data["kind"],"android-observed-lab")
+            self.assertNotIn("runas-pre",data["phases"])
+            self.assertIn("app-pre",data["phases"])
+            self.assertEqual(data["shell_brackets"]["app-pre"]["after"],denied_sample)
+            self.assertIn("unverified_shell_enforcement_sample",data["phase_errors"]["app-pre"])
+            checkpoint=fs.decode(Path("revision-android.preboot.json").read_bytes())
+            self.assertEqual(checkpoint["shell_brackets"]["app-pre"],data["shell_brackets"]["app-pre"])
+            calls=[(call[0],call[1][0] if call[0]=="run" else None) for call in device.mock_calls
+                   if call[0] in ("run","reboot","observe_enforcement")]
+            self.assertEqual(calls[:5],[("observe_enforcement",None),("observe_enforcement",None),("run","app-pre"),
+                                       ("observe_enforcement",None),("reboot",None)])
+            with self.assertRaisesRegex(fs.Stop,"incomplete_android_phases") as failure:release.check_android_lab(data)
+            self.assertIn("unverified_shell_enforcement_sample",str(failure.exception))
+
+    def test_denied_guest_never_emits_legacy_commission_even_with_green_legacy_steps(self):
+        with tempfile.TemporaryDirectory() as tmp,contextlib.ExitStack() as stack:
+            root=Path(tmp);stack.callback(os.chdir,Path.cwd());os.chdir(root)
+            Path("stage-b-record").write_text("STAGE_B_PASS: disposable Android native Python preflight")
+            device=mock.Mock()
+            good=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",enforcement="Enforcing",
+                      boot_id="f0b77590-6ae4-4e21-a64b-7585a61dfa83",boot_count="1")
+            post=dict(good,boot_id="c3a7bb13-d08b-4253-950a-e2573a9d88d7",boot_count="2")
+            device.observe_enforcement.side_effect=[good]*4+[post]*4
+            def read(name,session,*,lab_observed):
+                _,raw,_=run_guest(root,name,lab_observed=lab_observed,errors={"/system/bin/getenforce":denied()})
+                return host.read_phase(raw,name,session,lab_observed=lab_observed)
+            device.run.side_effect=read
+            device.reboot.return_value=dict(before=1,after=2,selinux_before="Enforcing",selinux_after="Enforcing")
+            device.adb.return_value.stdout=b""
+            stack.enter_context(mock.patch.object(host,"Emulator",return_value=device))
+            stack.enter_context(mock.patch.object(host.secrets,"token_hex",return_value=NONCE))
+            stack.enter_context(mock.patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_SHA":SHA}))
+            stack.enter_context(mock.patch.object(sys,"argv",["android_host.py","stage-b-record","lab-observed"]))
+            log=stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            self.assertEqual(host.main(save_raw=True),1)
+            data=fs.decode(Path("revision-android.json").read_bytes())
+            self.assertTrue(all(row["steps"]["commission"]["passed"] for name,row in data["phases"].items() if name.endswith("-post")))
+            self.assertEqual(len(data["phases"]),4)
+            self.assertEqual(data["phase_errors"],{})
+            self.assertNotIn("FREEDOM_COMMISSION_",log.getvalue())
+
     def test_guest_denial_survives_all_four_phases_and_external_reboot(self):
         archived = json.loads((ROOT/"evidence/v31-ci/revision-android.json").read_bytes())
         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:

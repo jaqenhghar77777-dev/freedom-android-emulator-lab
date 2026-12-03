@@ -1,0 +1,44 @@
+Stock v3.1.1 with the new regression controls. The historical emulator refusal itself is retained separately.
+$ python3 -I -S -B ci/test_collection.py Collection.test_lab_transport_preserves_guest_denial_without_inventing_enforcement
+test_lab_transport_preserves_guest_denial_without_inventing_enforcement (__main__.Collection.test_lab_transport_preserves_guest_denial_without_inventing_enforcement) ... ERROR
+
+======================================================================
+ERROR: test_lab_transport_preserves_guest_denial_without_inventing_enforcement (__main__.Collection.test_lab_transport_preserves_guest_denial_without_inventing_enforcement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v312_stock/ci/test_collection.py", line 80, in test_lab_transport_preserves_guest_denial_without_inventing_enforcement
+    rc,raw,actions=run_guest(Path(tmp),"app-pre",lab_observed=True,errors={"/system/bin/getenforce":denied()})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v312_stock/ci/test_collection.py", line 73, in run_guest
+    rc = guest.main([phase,"lab-observed"] if lab_observed else [phase])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v312_stock/ci/native_phase.py", line 118, in main
+    fs.need(len(args)==1 and args[0] in {lane+"-"+p for lane in ("runas","app") for p in STEPS},"fixed_phase")
+  File "/workspace/scratch/58df776cab16/v312_stock/custody.py", line 22, in need
+    raise Stop(reason)
+custody.Stop: fixed_phase
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (errors=1)
+
+exit 1
+$ python3 -I -S -B ci/test_revision_release.py Dossier.test_lab_accepts_verified_shell_brackets_for_both_targets
+test_lab_accepts_verified_shell_brackets_for_both_targets (__main__.Dossier.test_lab_accepts_verified_shell_brackets_for_both_targets) ... ERROR
+
+======================================================================
+ERROR: test_lab_accepts_verified_shell_brackets_for_both_targets (__main__.Dossier.test_lab_accepts_verified_shell_brackets_for_both_targets)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v312_stock/ci/test_revision_release.py", line 108, in test_lab_accepts_verified_shell_brackets_for_both_targets
+    result=release.check_android_lab(d)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'revision_release' has no attribute 'check_android_lab'. Did you mean: 'check_android'?
+
+----------------------------------------------------------------------
+Ran 1 test in 0.429s
+
+FAILED (errors=1)
+
+exit 1

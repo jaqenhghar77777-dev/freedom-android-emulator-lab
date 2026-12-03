@@ -16,8 +16,8 @@ SUITES = {
     "ci/test_revision.py": 45,
     "ci/test_revision_alias_host.py": 2,
     "ci/test_trace.py": 6,
-    "ci/test_revision_release.py": 38,
-    "ci/test_collection.py": 16,
+    "ci/test_revision_release.py": 44,
+    "ci/test_collection.py": 20,
 }
 CHECKS = (
     ("ci/verify_evidence.py",),

@@ -1,0 +1,85 @@
+test_boot_and_kernel_emulator_indications_must_agree (__main__.Collection.test_boot_and_kernel_emulator_indications_must_agree) ... ok
+test_complete_guest_phase_still_reaches_existing_reader (__main__.Collection.test_complete_guest_phase_still_reaches_existing_reader) ... ok
+test_denied_guest_never_emits_legacy_commission_even_with_green_legacy_steps (__main__.Collection.test_denied_guest_never_emits_legacy_commission_even_with_green_legacy_steps) ... ok
+test_explicit_error_overrules_green_fields (__main__.Collection.test_explicit_error_overrules_green_fields) ... ok
+test_failing_command_cannot_attest_enforcing_in_stdout (__main__.Collection.test_failing_command_cannot_attest_enforcing_in_stdout) ... ok
+test_foreign_and_stale_failures_are_never_attributed (__main__.Collection.test_foreign_and_stale_failures_are_never_attributed) ... ok
+test_guest_denial_survives_all_four_phases_and_external_reboot (__main__.Collection.test_guest_denial_survives_all_four_phases_and_external_reboot) ... ok
+test_lab_guest_stops_on_permissive_or_a_second_failed_measurement (__main__.Collection.test_lab_guest_stops_on_permissive_or_a_second_failed_measurement) ... ok
+test_lab_transport_preserves_guest_denial_without_inventing_enforcement (__main__.Collection.test_lab_transport_preserves_guest_denial_without_inventing_enforcement) ... ok
+test_measurements_fail_independently_while_coding_stays_blocked (__main__.Collection.test_measurements_fail_independently_while_coding_stays_blocked) ... ok
+test_mismatching_machine_and_abi_are_not_a_complete_identity (__main__.Collection.test_mismatching_machine_and_abi_are_not_a_complete_identity) ... ok
+test_observer_brackets_execution_and_retains_a_failed_final_read (__main__.Collection.test_observer_brackets_execution_and_retains_a_failed_final_read) ... ok
+test_original_github_dossiers_remain_an_authenticated_failure_baseline (__main__.Collection.test_original_github_dossiers_remain_an_authenticated_failure_baseline) ... ok
+test_partial_capture_is_bounded_and_hashes_the_whole_guest_record (__main__.Collection.test_partial_capture_is_bounded_and_hashes_the_whole_guest_record) ... ok
+test_permissive_and_missing_guest_state_stay_blocked (__main__.Collection.test_permissive_and_missing_guest_state_stay_blocked) ... ok
+test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold (__main__.Collection.test_post_35_missing_ambiguous_or_conflicting_sdk_is_a_hold) ... ok
+test_post_35_sdk_identity_uses_both_android_property_schemas (__main__.Collection.test_post_35_sdk_identity_uses_both_android_property_schemas) ... ok
+test_pre_minor_android_uses_its_measured_major (__main__.Collection.test_pre_minor_android_uses_its_measured_major) ... ok
+test_unrecognized_emulator_flag_cannot_qualify_as_a_phone (__main__.Collection.test_unrecognized_emulator_flag_cannot_qualify_as_a_phone) ... ok
+test_verifier_does_not_quote_unbound_or_truncated_guest_errors (__main__.Collection.test_verifier_does_not_quote_unbound_or_truncated_guest_errors) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.078s
+
+OK
+test_aliased_target_or_wrong_context_cannot_replace_denial (__main__.Dossier.test_aliased_target_or_wrong_context_cannot_replace_denial) ... ok
+test_authenticated_same_release_and_distinct_target_required (__main__.Dossier.test_authenticated_same_release_and_distinct_target_required) ... ok
+test_ci_accepts_both_exact_targets (__main__.Dossier.test_ci_accepts_both_exact_targets) ... ok
+test_ci_refuses_another_commit (__main__.Dossier.test_ci_refuses_another_commit) ... ok
+test_ci_refuses_replaced_artifact (__main__.Dossier.test_ci_refuses_replaced_artifact) ... ok
+test_ci_refuses_wrong_api_even_with_matching_abi (__main__.Dossier.test_ci_refuses_wrong_api_even_with_matching_abi) ... ok
+test_ci_refuses_x86_data_on_arm_job (__main__.Dossier.test_ci_refuses_x86_data_on_arm_job) ... ok
+test_ci_requires_explicit_context (__main__.Dossier.test_ci_requires_explicit_context) ... ok
+test_denial_classification_at_original_fixture_only (__main__.Dossier.test_denial_classification_at_original_fixture_only) ... ok
+test_denial_is_a_distinct_capability_and_original_suite_is_red (__main__.Dossier.test_denial_is_a_distinct_capability_and_original_suite_is_red) ... ok
+test_export_relative_to_the_callers_directory (__main__.Dossier.test_export_relative_to_the_callers_directory) ... ok
+test_independent_verifier_rejects_guest_error_in_an_otherwise_complete_phase (__main__.Dossier.test_independent_verifier_rejects_guest_error_in_an_otherwise_complete_phase) ... ok
+test_install_interruption_leaves_the_live_name_unused (__main__.Dossier.test_install_interruption_leaves_the_live_name_unused) ... ok
+test_install_requires_reviewed_arm_api_37 (__main__.Dossier.test_install_requires_reviewed_arm_api_37) ... ok
+test_install_target_with_emulator_or_unobserved_indicator_is_refused (__main__.Dossier.test_install_target_with_emulator_or_unobserved_indicator_is_refused) ... ok
+test_installer_rejects_different_arm_minor_or_page_size (__main__.Dossier.test_installer_rejects_different_arm_minor_or_page_size) ... ok
+test_installer_rejects_permissive_and_unobserved_target (__main__.Dossier.test_installer_rejects_permissive_and_unobserved_target) ... ok
+test_lab_accepts_verified_shell_brackets_for_both_targets (__main__.Dossier.test_lab_accepts_verified_shell_brackets_for_both_targets) ... ok
+test_lab_cli_checks_pin_and_target_and_cannot_be_reused_as_commissioning (__main__.Dossier.test_lab_cli_checks_pin_and_target_and_cannot_be_reused_as_commissioning) ... ok
+test_lab_evidence_cannot_authorize_physical_install (__main__.Dossier.test_lab_evidence_cannot_authorize_physical_install) ... ok
+test_legacy_installer_rejects_v3_schema (__main__.Dossier.test_legacy_installer_rejects_v3_schema) ... ok
+test_linux_trace_cannot_be_skipped (__main__.Dossier.test_linux_trace_cannot_be_skipped) ... ok
+test_missing_distinct_positive_linux_alias_control (__main__.Dossier.test_missing_distinct_positive_linux_alias_control) ... ok
+test_missing_new_test_blocks (__main__.Dossier.test_missing_new_test_blocks) ... ok
+test_missing_or_untrusted_shell_sample_never_qualifies (__main__.Dossier.test_missing_or_untrusted_shell_sample_never_qualifies) ... ok
+test_mock_approval_cannot_stand_in_for_the_pty (__main__.Dossier.test_mock_approval_cannot_stand_in_for_the_pty) ... ok
+test_old_commissioning_marker_cannot_silently_authorize_new_install (__main__.Dossier.test_old_commissioning_marker_cannot_silently_authorize_new_install) ... ok
+test_original_stage_b_missing_is_a_hold (__main__.Dossier.test_original_stage_b_missing_is_a_hold) ... ok
+test_original_stage_b_unrelated_error_is_a_hold (__main__.Dossier.test_original_stage_b_unrelated_error_is_a_hold) ... ok
+test_other_legacy_failure_blocks (__main__.Dossier.test_other_legacy_failure_blocks) ... ok
+test_pair_must_prove_physical_reboot (__main__.Dossier.test_pair_must_prove_physical_reboot) ... ok
+test_permissive_or_absent_selinux_observation_is_a_hold (__main__.Dossier.test_permissive_or_absent_selinux_observation_is_a_hold) ... ok
+test_post_cannot_reuse_the_preboot_capture (__main__.Dossier.test_post_cannot_reuse_the_preboot_capture) ... ok
+test_post_trace_failure_in_legacy_commission_keeps_gate_closed (__main__.Dossier.test_post_trace_failure_in_legacy_commission_keeps_gate_closed) ... ok
+test_post_trace_with_extra_row_blocks (__main__.Dossier.test_post_trace_with_extra_row_blocks) ... ok
+test_provider_status_cannot_be_invented_by_a_fixture (__main__.Dossier.test_provider_status_cannot_be_invented_by_a_fixture) ... ok
+test_recorded_boot_ids_must_match_both_domains (__main__.Dossier.test_recorded_boot_ids_must_match_both_domains) ... ok
+test_report_must_agree_with_raw_bytes (__main__.Dossier.test_report_must_agree_with_raw_bytes) ... ok
+test_scheduled_worker_accepts_exact_installed_platform (__main__.Dossier.test_scheduled_worker_accepts_exact_installed_platform) ... ok
+test_scheduled_worker_rechecks_platform_before_bridge_access (__main__.Dossier.test_scheduled_worker_rechecks_platform_before_bridge_access) ... ok
+test_shell_receipts_bind_record_emulator_and_both_kernel_boot_ids (__main__.Dossier.test_shell_receipts_bind_record_emulator_and_both_kernel_boot_ids) ... ok
+test_shell_samples_do_not_excuse_other_guest_failures (__main__.Dossier.test_shell_samples_do_not_excuse_other_guest_failures) ... ok
+test_two_labels_are_not_two_passes (__main__.Dossier.test_two_labels_are_not_two_passes) ... ok
+test_unix98_fallback_uses_a_real_terminal_for_the_entire_review (__main__.Dossier.test_unix98_fallback_uses_a_real_terminal_for_the_entire_review) ... ok
+
+----------------------------------------------------------------------
+Ran 44 tests in 7.898s
+
+OK
+test_actions_are_pinned_and_bash_steps_parse (__main__.Workflow.test_actions_are_pinned_and_bash_steps_parse) ... ok
+test_arm_collects_independent_of_x86_result (__main__.Workflow.test_arm_collects_independent_of_x86_result) ... ok
+test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact (__main__.Workflow.test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact) ... ok
+test_legacy_failure_has_an_independent_verdict (__main__.Workflow.test_legacy_failure_has_an_independent_verdict) ... ok
+test_missing_native_result_or_digest_holds_lab (__main__.Workflow.test_missing_native_result_or_digest_holds_lab) ... ok
+test_only_one_fixed_public_push_starts_qualification (__main__.Workflow.test_only_one_fixed_public_push_starts_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.035s
+
+OK

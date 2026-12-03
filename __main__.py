@@ -10,10 +10,10 @@ import time
 import zipfile
 
 REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
-BASE="9b1f3dec742576d7a01f756100a0291829de42f2"
-SOURCE="freedom-revisions-v31"
-BRANCH="freedom-revisions-v311"
-TITLE="FREEDOM 3.1.1 native Android evidence collection"
+BASE="2bfd00d45b966405406b871305c80f1622846df8"
+SOURCE="freedom-revisions-v311"
+BRANCH="freedom-revisions-v312"
+TITLE="FREEDOM 3.1.2 native Android lab observation"
 ROOT="repos/"+REPO
 RUNS="https://github.com/"+REPO+"/actions"
 class Halt(Exception):pass
@@ -31,7 +31,7 @@ def payload(archive):
     files={}
     with zipfile.ZipFile(archive) as z:
         entries=z.infolist()
-        need(1<len(entries)<=128 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
+        need(1<len(entries)<=144 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
         for item in entries:
             name=item.filename
             need(all(re.fullmatch(r"[A-Za-z0-9_.-]+",p) and p not in (".","..") for p in name.split("/"))

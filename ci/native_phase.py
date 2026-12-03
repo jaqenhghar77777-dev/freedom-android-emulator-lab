@@ -114,8 +114,30 @@ def evaluate(phase,execute=check_step):
             results[step]={"passed":False,"error":(type(exc).__name__+" "+str(exc))[-650:]}
     return results
 
+def denied_enforcement(diagnostic):
+    return (isinstance(diagnostic,dict) and diagnostic.get("stage")=="identity" and
+            diagnostic.get("failures")=={"selinux":{"kind":"command_failed","rc":1,"stdout":"",
+                "stderr":"getenforce: Couldn't get enforcing status: Permission denied"}} and
+            type(diagnostic["failures"]["selinux"]["rc"]) is int)
+
+def lab_guest_identity(diagnostic):
+    fs.need(denied_enforcement(diagnostic),"unexpected_guest_identity_failure")
+    observed=diagnostic["observed"]
+    fields=("abi","api","uname","domain","sdk_minor","page_bytes")
+    api=observed["api"]
+    fs.need(re.fullmatch(r"[1-9][0-9]{0,2}",api),"invalid_guest_api")
+    expected=set(fields)|{"qemu","boot_qemu"}
+    if int(api)>=36:expected.update(("sdk_minor_property","sdk_full_property"))
+    fs.need(set(observed)==expected,"unexpected_guest_observations")
+    flags=(observed["qemu"],observed["boot_qemu"])
+    fs.need("1" in flags and all(value in ("","1") for value in flags),"native_emulator_required")
+    minor=revision.sdk_minor_from_properties(api,observed["sdk_minor_property"],observed["sdk_full_property"]) if int(api)>=36 else "0"
+    fs.need(minor==observed["sdk_minor"],"unbound_guest_sdk_minor")
+    return {**{name:observed[name] for name in fields},"emulator":True}
+
 def main(args):
-    fs.need(len(args)==1 and args[0] in {lane+"-"+p for lane in ("runas","app") for p in STEPS},"fixed_phase")
+    lab_observed=args[1:]==["lab-observed"]
+    fs.need((len(args)==1 or lab_observed) and args[0] in {lane+"-"+p for lane in ("runas","app") for p in STEPS},"fixed_phase")
     lane,phase=args[0].split("-")
     fs.need(lab.disposable()==str(phone.HOME) and KIT==phone.HOME/"freedom-finish-lab","fixed_disposable_kit")
     os.umask(0o077)
@@ -125,9 +147,15 @@ def main(args):
         name=args[0]
         fs.atomic_new(fd,name+".started",nonce.encode())
         record={"phase":name,"session":nonce,"passed":False,"steps":{}}
+        if lab_observed:record["lab_only"]=True
         stage="identity"
         try:
-            identity=commission.revision_identity()
+            try:
+                identity=commission.revision_identity()
+            except revision.PlatformRefusal as exc:
+                if not lab_observed or not denied_enforcement(exc.diagnostic):raise
+                identity=lab_guest_identity(exc.diagnostic)
+                record["guest_enforcement_denial"]=exc.diagnostic
             record["identity"]=identity
             stage="domain"
             check_domain(lane,identity)

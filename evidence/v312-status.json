@@ -1,0 +1,83 @@
+{
+  "change": {
+    "authoritative_source": "Non-root standard Android ADB shell reading getenforce. Paired observations on the fixed disposable device before/after each phase, bound to kernel boot UUIDs, boot counts, phase bytes and session.",
+    "host_trust": "Authenticated GitHub collector, exact artifact ID and hash, disposable runner and emulator system image.",
+    "independent_review": "Legacy successful-step fallback and inconsistent guest observations were rejected after independent review. Follow-up review reproduced refusals.",
+    "new_scope": "disposable lab only",
+    "physical_boundary": "No lab dossier accepted at production installation. The scheduled runtime still requires its original direct positive measurement.",
+    "root_required_on_android": false,
+    "time_limit": "Two authoritative readings bracket each phase. They are sampled observations, with no continuous attestation claim."
+  },
+  "date_Asia_Jakarta": "2026-12-03",
+  "local_functional_checks": 6,
+  "local_linux": {
+    "complete_linux_gate": false,
+    "pending_or_failed": [
+      "ci/observe.py",
+      "ci/observe.py diagnose"
+    ],
+    "unit_tests_passed": 280,
+    "unit_tests_required": 280
+  },
+  "open_gates": {
+    "current_live_linux_observers": "blocked locally by ptrace",
+    "free_model_proposal_and_scheduled_phone_delivery": "UNVERIFIED",
+    "native_arm64": "pending new CI",
+    "native_x86": "pending new CI",
+    "samsung": "HOLD"
+  },
+  "previous_ci": {
+    "android_verified_hold": "Exact getenforce permission-denied errors in both guest domains pre/post with ADB shell Enforcing and boot count 1 to 2",
+    "android_verifier_job": 144021138185,
+    "archive_sha256": "6a3b3d38458907cfd9c61f057c67a3f719a30a83e45cfb4d372b5729bf1939be",
+    "arm64": "skipped",
+    "attribution": "GitHub API artifact ZIP SHA-256, separate collector job-log hashes and Luna archive verified. Original verifier executed on both records.",
+    "commit": "2bfd00d45b966405406b871305c80f1622846df8",
+    "linux_tests": 270,
+    "live_observers": 2,
+    "matched_archive_blobs": 127,
+    "raw_artifacts": {
+      "android": {
+        "id": 15686883457,
+        "job": 144019591486,
+        "raw_sha256": "99e8ca2586ff1aa2217878d4cd7f2fc2897b433207b27e39e627fe5f0e5203cb",
+        "zip_sha256": "ac8fdbeb0e5722a6971c8aab0da45c431bee475590f93ae060fd43a936221011"
+      },
+      "linux": {
+        "id": 15687775457,
+        "job": 144019591072,
+        "raw_sha256": "042710e1e63088bbec07915e6c10c0e98e0da398523c6d9492e6e027ad975580",
+        "zip_sha256": "2cce442f7aa9e5091c19d9660617c4198ed72fcace9547aff01c5085dd87cb38"
+      }
+    },
+    "run": 47038188105,
+    "tree": "3b87de172ff54b29ace182129f22b79ada7a42c1",
+    "tree_blobs": 131,
+    "x86_legacy_alias": "denied"
+  },
+  "proof_sha256": "6abfe6a631a5362f2d36bd896d00dc908da7cfe238d68554f5f79e5378ec4d67",
+  "release": "v3.1.2",
+  "runtime_byte_identical": {
+    "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+    "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+    "ci/stage_a.sh": "d659de9157c5577e57be130440594aa0b1b26b5a3157a92bb56512922dbfde06",
+    "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+    "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+    "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+    "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+    "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+    "revision.py": "eaf5f09d09b17a9d75ffca544005dce8ea9db3e333b77ae02be7377008484c36",
+    "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+    "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+  },
+  "runtime_sha256": "1343d6f9820f64a5106d14e7c46204df9d3888d14dcbcb3d13f6e432cd63a7c5",
+  "synthetic_demo": {
+    "approval": "single real PTY",
+    "exhaustive": "405/405",
+    "proposer": "bounded local search; no live provider",
+    "seal_sha256": "f4590f21b192a015ff17a556655ae34992d2e0be0cee029e888bba7c459be515",
+    "source_sha256": "a7bd68acaf1f016f0c0dfdbcb0bd71ee90274d4d5afc647aad87324426c9f8dc",
+    "supplied": "5/5"
+  },
+  "workflow_tests": 6
+}

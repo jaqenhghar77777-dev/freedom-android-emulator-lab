@@ -66,6 +66,30 @@ def linux():
         rows[mode]=observe.parse_trace(raw,argv)
     return dict(release.header("linux",COMMIT),suites={k:inventory(k) for k in release.EXPECTED},python=cmd[0],checker=cmd[-1],traces=rows)
 
+def observed_lab(source,*,guest_readable=False):
+    # Use the actual permission-denied diagnostic from v3.1.1. Test step
+    # inventories and ADB samples are constructed controls, never lab credentials.
+    archived=fs.decode((KIT/"evidence/v311-ci/revision-android.json").read_bytes())
+    d=copy.deepcopy(source)
+    d.update(kind="android-observed-lab",shell_brackets={})
+    for name,row in d["phases"].items():
+        lane,stage=name.split("-")
+        identity=row["identity"]
+        row["lab_only"]=True
+        if not guest_readable:
+            del identity["selinux"]
+            reason=release.rejection_detail(archived["phase_errors"][name],name,archived["session"])
+            reason={key:reason[key] for key in ("stage","observed","failures")}
+            reason["observed"].update({key:value for key,value in identity.items() if key!="emulator"})
+            if int(identity["api"])>=36:
+                reason["observed"].update(sdk_minor_property="",sdk_full_property=identity["api"]+"."+identity["sdk_minor"])
+            row["guest_enforcement_denial"]=reason
+        boot=d["phases"][lane+"-post"]["steps"]["revision_reboot"]["observation"]
+        sample=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",enforcement="Enforcing",
+                    boot_id=boot["prior_boot" if stage=="pre" else "current_boot"],boot_count="1" if stage=="pre" else "2")
+        d["shell_brackets"][name]=dict(before=sample,after=dict(sample),phase_sha256=fs.sha(fs.wire(row)))
+    return d
+
 class Dossier(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -78,6 +102,77 @@ class Dossier(unittest.TestCase):
         self.pre=self.device["phases"]["app-pre"]["steps"];self.post=self.device["phases"]["app-post"]["steps"]
     def blocked(self):
         with self.assertRaises((fs.Stop,ValueError,KeyError)): release.check_android(self.device)
+    def test_lab_accepts_verified_shell_brackets_for_both_targets(self):
+        for source in (self.x,self.a):
+            d=observed_lab(source)
+            result=release.check_android_lab(d)
+            self.assertEqual((result["scope"],result["phone_commissioning"]),("disposable-lab","HOLD"))
+            self.assertNotIn("selinux",result["identity"])
+
+    def test_lab_evidence_cannot_authorize_physical_install(self):
+        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
+        args=(self.l,observed_lab(self.x),observed_lab(self.a),target)
+        with self.assertRaisesRegex(fs.Stop,"wrong_dossier_release"):release.compatibility(*args)
+        relabelled=dict(args[1],kind="android")
+        with self.assertRaisesRegex(fs.Stop,"guest_enforcement_unverified"):release.check_android(relabelled)
+        readable=observed_lab(self.x,guest_readable=True)
+        self.assertEqual(release.check_android_lab(readable)["identity"]["selinux"],"Enforcing")
+        with self.assertRaisesRegex(fs.Stop,"foreign_or_incomplete_phase"):
+            release.check_android(dict(readable,kind="android"))
+
+    def test_missing_or_untrusted_shell_sample_never_qualifies(self):
+        for field,value in (("enforcement","Permissive"),("enforcement",""),("uid","0"),
+                            ("domain","u:r:untrusted_app_27:s0"),("boot_count","01"),("boot_id","invalid")):
+            d=observed_lab(self.x)
+            d["shell_brackets"]["runas-pre"]["after"][field]=value
+            with self.subTest(field=field,value=value),self.assertRaisesRegex(fs.Stop,"unverified_shell_enforcement_sample"):
+                release.check_android_lab(d)
+        d=observed_lab(self.x);del d["shell_brackets"]["runas-pre"]["after"]
+        with self.assertRaisesRegex(fs.Stop,"incomplete_shell_bracket"):release.check_android_lab(d)
+
+    def test_shell_receipts_bind_record_emulator_and_both_kernel_boot_ids(self):
+        for field,value,reason in (("serial","emulator-5556","mixed_shell_devices"),
+                                   ("boot_count","2","shell_reboot_evidence_mismatch"),
+                                   ("boot_id","c3a7bb13-d08b-4253-950a-e2573a9d88d7","shell_reboot_evidence_mismatch")):
+            d=observed_lab(self.x)
+            for sample in ("before","after"):d["shell_brackets"]["app-pre"][sample][field]=value
+            with self.subTest(field=field),self.assertRaisesRegex(fs.Stop,reason):release.check_android_lab(d)
+        d=observed_lab(self.x)
+        d["shell_brackets"]["app-pre"]["phase_sha256"]=d["shell_brackets"]["runas-pre"]["phase_sha256"]
+        with self.assertRaisesRegex(fs.Stop,"shell_phase_or_boot_mismatch"):release.check_android_lab(d)
+
+    def test_shell_samples_do_not_excuse_other_guest_failures(self):
+        d=observed_lab(self.x)
+        r=d["phases"]["app-pre"]
+        r["guest_enforcement_denial"]["failures"]["page_bytes"]={"kind":"unavailable"}
+        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
+        with self.assertRaisesRegex(fs.Stop,"unexpected_guest_identity_failure"):release.check_android_lab(d)
+        for field,value,reason in (("selinux","Permissive","unexpected_guest_observations"),("boot_qemu","0","native_emulator_required"),
+                                   ("sdk_minor","1","unbound_guest_sdk_minor")):
+            d=observed_lab(self.x)
+            r=d["phases"]["app-pre"]
+            r["guest_enforcement_denial"]["observed"][field]=value
+            d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
+            with self.subTest(field=field),self.assertRaisesRegex(fs.Stop,reason):release.check_android_lab(d)
+        d=observed_lab(self.x)
+        r=d["phases"]["app-pre"]
+        r["guest_enforcement_denial"]["failures"]["selinux"]["rc"]=True
+        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
+        with self.assertRaisesRegex(fs.Stop,"unexpected_guest_identity_failure"):release.check_android_lab(d)
+        d=observed_lab(self.x)
+        r=d["phases"]["app-pre"];r["steps"]["trace"]["passed"]=False
+        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
+        with self.assertRaisesRegex(fs.Stop,"missing_trace_pair"):release.check_android_lab(d)
+
+    def test_lab_cli_checks_pin_and_target_and_cannot_be_reused_as_commissioning(self):
+        data=observed_lab(self.x)
+        good=self.publish_check(data,lab_observed=True)
+        self.assertEqual(good.returncode,0,good.stderr)
+        self.assertEqual(fs.decode(good.stdout)["phone_commissioning"],"HOLD")
+        for proc in (self.publish_check(data),
+                     self.publish_check(data,lab_observed=True,changed={"FREEDOM_EVIDENCE_SHA256":"0"*64}),
+                     self.publish_check(data,lab_observed=True,changed={"FREEDOM_EXPECT_API":"37","FREEDOM_EXPECT_ABI":"arm64-v8a"})):
+            self.assertNotEqual(proc.returncode,0)
     def run_installed(self, target, *, changes=None, old_marker=False):
         # Exercise the real installer, public worker entry and on-disk marker. Only the
         # Android OS readings and Bridge transport are replaced for this fixture.
@@ -140,7 +235,7 @@ class Dossier(unittest.TestCase):
             self.assertEqual(proc.returncode,0,proc.stderr)
             record=json.loads((cwd.parent/"result/summary.json").read_bytes())
             self.assertEqual((record["approval"],record["confirmations"],record["status"]),("real-pty",1,"PASS"))
-    def publish_check(self, dossier, *, changed=None, absent=()):
+    def publish_check(self, dossier, *, changed=None, absent=(),lab_observed=False):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"revision-android.json"
             raw=fs.wire(dossier);path.write_bytes(raw)
@@ -148,7 +243,8 @@ class Dossier(unittest.TestCase):
                      FREEDOM_EXPECT_ABI="x86_64",FREEDOM_EVIDENCE_SHA256=fs.sha(raw))
             env.update(changed or {})
             for key in absent:env.pop(key)
-            return subprocess.run([sys.executable,"-I","-S","-B",str(KIT/"revision_release.py"),"check-android"],
+            command="check-android-lab" if lab_observed else "check-android"
+            return subprocess.run([sys.executable,"-I","-S","-B",str(KIT/"revision_release.py"),command],
                                   cwd=tmp,env=env,capture_output=True,timeout=20)
     def test_ci_accepts_both_exact_targets(self):
         for d,abi,api in ((self.x,"x86_64","35"),(self.a,"arm64-v8a","37")):

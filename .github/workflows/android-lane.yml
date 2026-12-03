@@ -11,8 +11,8 @@ on:
     outputs:
       legacy:
         value: ${{ jobs.collect.outputs.legacy }}
-      revision:
-        value: ${{ jobs.verify.outputs.revision }}
+      lab:
+        value: ${{ jobs.verify.outputs.lab }}
       sha256:
         value: ${{ jobs.collect.outputs.sha256 }}
 permissions:
@@ -78,7 +78,7 @@ jobs:
           emulator-boot-timeout: ${{ inputs.abi == 'arm64-v8a' && '1200' || '360' }}
           emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim ${{ steps.target.outputs.accel }}
           disable-animations: true
-          script: bash ci/commission.sh collect
+          script: bash ci/commission.sh collect-lab
       - name: Retain the independently measured legacy verdict
         id: legacy
         shell: bash
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      revision: ${{ steps.check.outputs.revision }}
+      lab: ${{ steps.check.outputs.lab }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -123,7 +123,7 @@ jobs:
           artifact-ids: ${{ needs.collect.outputs.artifact_id }}
           merge-multiple: true
           path: ${{ runner.temp }}/freedom-guest-evidence
-      - name: Independently verify the recorded Android target on Linux
+      - name: Verify Android lab evidence with independent shell observations
         id: check
         working-directory: ${{ runner.temp }}/freedom-guest-evidence
         env:
@@ -132,5 +132,5 @@ jobs:
           FREEDOM_EVIDENCE_SHA256: ${{ needs.collect.outputs.sha256 }}
         run: |
           test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -I -S -B "$GITHUB_WORKSPACE/revision_release.py" check-android
-          echo 'revision=pass' >> "$GITHUB_OUTPUT"
+          python3 -I -S -B "$GITHUB_WORKSPACE/revision_release.py" check-android-lab
+          echo 'lab=pass' >> "$GITHUB_OUTPUT"

@@ -28,19 +28,17 @@ class Workflow(unittest.TestCase):
         self.assertEqual(MAIN["on"], {"push": {"branches": [PUBLISHER.BRANCH]}})
         self.assertEqual(JOBS["x86"]["if"], PUBLIC)
         self.assertEqual(JOBS["linux"]["if"], PUBLIC)
-        for name in ("legacy-in-place", "android-foundation"):
+        for name in ("legacy-in-place", "android-lab"):
             self.assertIn(PUBLIC, JOBS[name]["if"])
         self.assertEqual(LANE["jobs"]["collect"]["if"], PUBLIC)
 
-    def test_arm_waits_for_linux_and_independent_x86_verification(self):
-        self.assertEqual(JOBS["create-only-revision"]["needs"], ["linux", "x86"])
-        self.assertEqual(JOBS["arm64"]["needs"], "create-only-revision")
+    def test_arm_collects_independent_of_x86_result(self):
         for name, abi, api in (("x86", "x86_64", "35"), ("arm64", "arm64-v8a", "37")):
+            self.assertNotIn("needs",JOBS[name])
+            self.assertEqual(JOBS[name]["if"],PUBLIC)
             self.assertEqual(JOBS[name]["uses"], "./.github/workflows/android-lane.yml")
             self.assertEqual(JOBS[name]["with"], dict(abi=abi, api=api))
-        self.assertIn("needs.x86.outputs.revision", JOBS["create-only-revision"]["steps"][0]["env"]["VERDICT"])
-        self.assertEqual(set(JOBS["android-foundation"]["needs"]),
-                         {"x86", "linux", "arm64", "legacy-in-place", "create-only-revision"})
+        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","legacy-in-place"})
 
     def test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact(self):
         collector, verifier = (LANE["jobs"][key] for key in ("collect", "verify"))
@@ -57,7 +55,11 @@ class Workflow(unittest.TestCase):
         self.assertEqual(check["env"], dict(FREEDOM_EXPECT_ABI="${{ inputs.abi }}",
                                            FREEDOM_EXPECT_API="${{ inputs.api }}",
                                            FREEDOM_EVIDENCE_SHA256="${{ needs.collect.outputs.sha256 }}"))
-        self.assertIn("check-android", check["run"])
+        self.assertIn("check-android-lab", check["run"])
+        self.assertIn("lab=pass", check["run"])
+        self.assertNotIn("revision=pass",check["run"])
+        launch=next(step for step in collector["steps"] if step.get("uses","").startswith("reactivecircus/"))
+        self.assertEqual(launch["with"]["script"],"bash ci/commission.sh collect-lab")
 
     def test_actions_are_pinned_and_bash_steps_parse(self):
         for config in (MAIN, LANE):
@@ -74,9 +76,9 @@ class Workflow(unittest.TestCase):
                         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
 
     def verdict(self, changes):
-        step = JOBS["android-foundation"]["steps"][0]
+        step = JOBS["android-lab"]["steps"][0]
         env = dict(PATH=os.defpath, GITHUB_SHA="a"*40, LINUX="success", X86="success", ARM="success",
-                   ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
+                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
         env.update(changes)
         with tempfile.TemporaryDirectory() as tmp:
             summary = Path(tmp) / "summary"
@@ -85,14 +87,15 @@ class Workflow(unittest.TestCase):
             output = summary.read_text()
             self.assertIn("Commit " + env["GITHUB_SHA"], output)
             self.assertIn("| Legacy in-place, x86 | " + env["LEGACY"], output)
+            self.assertIn("Physical phone commissioning: HOLD.",output)
             return proc.returncode
 
     def test_legacy_failure_has_an_independent_verdict(self):
         self.assertEqual(self.verdict({}), 0)
 
-    def test_missing_native_result_or_digest_holds_foundation(self):
+    def test_missing_native_result_or_digest_holds_lab(self):
         for change in (dict(LINUX="failure"), dict(X86="failure", ARM="skipped"), dict(ARM="failure"),
-                       dict(ARM_VERDICT=""), dict(LINUX_SHA=""), dict(X86_SHA="wrong"), dict(ARM_SHA="")):
+                       dict(ARM_VERDICT=""), dict(X86_VERDICT=""), dict(LINUX_SHA=""), dict(X86_SHA="wrong"), dict(ARM_SHA="")):
             with self.subTest(change=change):
                 self.assertNotEqual(self.verdict(change), 0)
 

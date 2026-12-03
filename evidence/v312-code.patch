@@ -1,0 +1,953 @@
+--- a/.github/workflows/android-lane.yml
++++ b/.github/workflows/android-lane.yml
+@@ -11,8 +11,8 @@
+     outputs:
+       legacy:
+         value: ${{ jobs.collect.outputs.legacy }}
+-      revision:
+-        value: ${{ jobs.verify.outputs.revision }}
++      lab:
++        value: ${{ jobs.verify.outputs.lab }}
+       sha256:
+         value: ${{ jobs.collect.outputs.sha256 }}
+ permissions:
+@@ -78,7 +78,7 @@
+           emulator-boot-timeout: ${{ inputs.abi == 'arm64-v8a' && '1200' || '360' }}
+           emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim ${{ steps.target.outputs.accel }}
+           disable-animations: true
+-          script: bash ci/commission.sh collect
++          script: bash ci/commission.sh collect-lab
+       - name: Retain the independently measured legacy verdict
+         id: legacy
+         shell: bash
+@@ -108,7 +108,7 @@
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+     outputs:
+-      revision: ${{ steps.check.outputs.revision }}
++      lab: ${{ steps.check.outputs.lab }}
+     steps:
+       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+         with:
+@@ -123,7 +123,7 @@
+           artifact-ids: ${{ needs.collect.outputs.artifact_id }}
+           merge-multiple: true
+           path: ${{ runner.temp }}/freedom-guest-evidence
+-      - name: Independently verify the recorded Android target on Linux
++      - name: Verify Android lab evidence with independent shell observations
+         id: check
+         working-directory: ${{ runner.temp }}/freedom-guest-evidence
+         env:
+@@ -132,5 +132,5 @@
+           FREEDOM_EVIDENCE_SHA256: ${{ needs.collect.outputs.sha256 }}
+         run: |
+           test "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" = "$GITHUB_SHA"
+-          python3 -I -S -B "$GITHUB_WORKSPACE/revision_release.py" check-android
+-          echo 'revision=pass' >> "$GITHUB_OUTPUT"
++          python3 -I -S -B "$GITHUB_WORKSPACE/revision_release.py" check-android-lab
++          echo 'lab=pass' >> "$GITHUB_OUTPUT"
+--- a/.github/workflows/finish.yml
++++ b/.github/workflows/finish.yml
+@@ -1,7 +1,7 @@
+-name: FREEDOM native commissioning 3.1.1
++name: FREEDOM native Android lab 3.1.2
+ on:
+   push:
+-    branches: [freedom-revisions-v311]
++    branches: [freedom-revisions-v312]
+ permissions:
+   contents: read
+ 
+@@ -41,16 +41,8 @@
+     with:
+       abi: x86_64
+       api: '35'
+-  create-only-revision:
+-    needs: [linux, x86]
+-    runs-on: ubuntu-latest
+-    timeout-minutes: 2
+-    steps:
+-      - run: test "$VERDICT" = pass
+-        env:
+-          VERDICT: ${{ needs.x86.outputs.revision }}
+   arm64:
+-    needs: create-only-revision
++    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+     uses: ./.github/workflows/android-lane.yml
+     with:
+       abi: arm64-v8a
+@@ -65,25 +57,26 @@
+         env:
+           LINUX: ${{ needs.linux.result }}
+           LEGACY: ${{ needs.x86.outputs.legacy }}
+-  android-foundation:
++  android-lab:
+     if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+-    needs: [linux, x86, create-only-revision, arm64, legacy-in-place]
++    needs: [linux, x86, arm64, legacy-in-place]
+     runs-on: ubuntu-latest
+     timeout-minutes: 2
+     steps:
+-      - name: Publish the evidence summary and compute the two-architecture verdict
++      - name: Publish the disposable lab verdict and the physical phone hold
+         env:
+           LINUX: ${{ needs.linux.result }}
+-          X86: ${{ needs.create-only-revision.result }}
++          X86: ${{ needs.x86.result }}
++          X86_VERDICT: ${{ needs.x86.outputs.lab }}
+           ARM: ${{ needs.arm64.result }}
+-          ARM_VERDICT: ${{ needs.arm64.outputs.revision }}
++          ARM_VERDICT: ${{ needs.arm64.outputs.lab }}
+           LEGACY: ${{ needs.legacy-in-place.result }}
+           LINUX_SHA: ${{ needs.linux.outputs.sha256 }}
+           X86_SHA: ${{ needs.x86.outputs.sha256 }}
+           ARM_SHA: ${{ needs.arm64.outputs.sha256 }}
+         run: |
+           {
+-            echo "### FREEDOM commissioning"
++            echo "### FREEDOM disposable Android lab"
+             printf 'Commit %s\n' "$GITHUB_SHA"
+             echo
+             echo '| Evidence | Job result | Dossier SHA-256 |'
+@@ -93,9 +86,11 @@
+             echo "| Android ARM64 API 37, create only | $ARM | ${ARM_SHA:-unavailable} |"
+             echo "| Legacy in-place, x86 | $LEGACY | separate gate |"
+             echo
+-            echo 'Phone commissioning and live provider inference have separate acceptance gates.'
++            echo 'Physical phone commissioning: HOLD. These artifacts are for disposable lab verification only.'
++            echo 'Live provider inference has a separate acceptance gate.'
+           } >> "$GITHUB_STEP_SUMMARY"
+           for sha in "$LINUX_SHA" "$X86_SHA" "$ARM_SHA"; do
+             [[ "$sha" =~ ^[a-f0-9]{64}$ ]] || exit 1
+           done
+-          test "$LINUX" = success && test "$X86" = success && test "$ARM" = success && test "$ARM_VERDICT" = pass
++          [[ "$LINUX" == success && "$X86" == success && "$ARM" == success &&
++             "$X86_VERDICT" == pass && "$ARM_VERDICT" == pass ]]
+--- a/README.md
++++ b/README.md
+@@ -1,40 +1,54 @@
+-# FREEDOM Native v3.1.1
++# FREEDOM Native v3.1.2
+ 
+-One local approval authorizes one free model request, creation of one new synthetic Python file, independent testing of the committed bytes, and delivery of a sealed report. The registered exercise repairs `adjusted(x, d, cap)`. Android commissioning and Samsung deployment are on hold.
++This release adds enforcement measurements for the disposable Android lab. It keeps the production Termux worker’s direct enforcement check and its current installation requirements. No phone experiment is part of this release.
+ 
+-## Luna’s next action
++## Publish the disposable lab run
+ 
+-Save `FREEDOM_Native_v3_1_1.zip` to Downloads. In the Termux session with the existing GitHub CLI login used for the disposable lab, run this once and return the Actions URL.
++Save `FREEDOM_Native_v3_1_2.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
+ 
+ ```sh
+-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_1.zip publish
++python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_2.zip publish
+ ```
+ 
+-The phone runs only the archive publisher. Once it prints the run URL, Termux can close. The emulator and its Termux installation run on GitHub’s disposable runner. It checks every file, pins the public lab and its parent commit, verifies the entire uploaded tree, and creates the dedicated `freedom-revisions-v311` branch. A repeat checks that same branch and locates its run. The publisher stops on an unexpected branch or parent. `verify` checks the download offline. Compare its printed archive SHA-256 with the delivery message.
++The publisher verifies the archive, pins the v3.1.1 parent, checks the entire uploaded tree and creates `freedom-revisions-v312` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
+ 
+-A single push starts Linux and Android 15 x86-64. Once both pass the create-only requirements, the same commit starts Android API 37 ARM64. Look at **android-foundation** for the combined verdict and three raw dossier hashes. The legacy in-place result is independent and can keep the overall run red. Download the run artifacts before their seven-day retention expires. A skipped ARM job is an open gate.
++Linux, x86-64 API 35 and ARM64 API 37 start independently. An x86 failure leaves ARM evidence collection available. The ARM job still requires a supported host and stable image and may report an infrastructure hold. The **android-lab** job requires both independent verifiers and Linux to pass, and records the three raw dossier digests. The legacy in-place verdict has its own job. Keep both Android artifacts even when the run is red.
+ 
+-The x86 job uses the standard Ubuntu runner. ARM attempts a native ARM Android guest on a standard public Apple Silicon runner, with bounded software emulation. The collector queries the stable Android SDK inventory, requires an approved API 37 ARM image, then measures the actual guest. A boot timeout, unsupported image or inaccessible security measurement is a hold. Each Android evidence file travels by the collector’s immutable artifact ID to a separate Linux verifier. [GitHub runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) · [Android emulator options](https://developer.android.com/studio/run/emulator-commandline)
++## What changed
+ 
+-## Why the four Android phases disappeared
++Run 47038188105 confirms the original fix. The old Linux verifier accepted 270 tests and both live checker traces, and the x86 dossier retained four authentic same-session guest errors. The ADB shell recorded `Enforcing` before and after the 1 → 2 reboot. Both `runas_app` and `untrusted_app_27` received a permission denial from `/system/bin/getenforce`. The Android framework API uses the same underlying kernel read. The run’s GitHub archive digests and job-log JSON hashes match Luna’s retained bytes. [Original Actions run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47038188105) · [Android framework implementation](https://android.googlesource.com/platform/frameworks/base/+/android-15.0.0_r14/core/jni/android_os_SELinux.cpp)
+ 
+-A native phase starts with its phase name and session nonce and computes identity before running any coding step. On failure it can legitimately write an error without an identity. In v3.1 the host indexed the missing field first. That second exception replaced the guest error each time. Run 46858222930 retained the 1 → 2 host reboot and zero guest records. Luna’s retained artifacts and the GitHub downloads contain identical bytes. The specific guest probe that failed in that run is unrecoverable. [Original Actions run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/46858222930)
++The fixed host collector uses the single local emulator serial already authorized by the CI harness. The non-root ADB shell measures its UID, SELinux domain, real kernel boot ID, boot count and `getenforce` immediately before launching each phase and immediately after retrieving its canonical sealed evidence. Both samples must report `Enforcing` in the `shell` domain and must agree. The independent verifier checks each phase SHA-256, the exact session and phase, one emulator serial, both independently reported kernel boot IDs and their matching external boot counts. It also checks the Git commit, immutable artifact ID and exact dossier SHA-256. These are two authoritative point-in-time readings per phase. The disposable runner, guest system image and its ADB shell are trusted. No step changes policy or SELinux mode.
+ 
+-The corrected producer records each identity measurement independently. A failed fixed command records its return code and bounded output. The collector validates the phase and nonce before archiving the guest record’s size, full SHA-256 and first 4 KiB. Complete captures can be independently decoded and checked against their digest, phase and session. A stale or malformed record cannot be attributed to this run. An oversized diagnostic retains its full digest and a marked prefix. The verifier retains the observed boot count in its refusal and prints validated failed fields, measured values and return codes. A failed measurement stops the guest before any coding step.
++The guest still tries its own read. The lab variant can continue on the exact observed permission denial when every other platform measurement is valid. It saves the denial as such. A guest reading of `Permissive`, a contradictory observation or any secondary platform error blocks the phase. The lab uses only synthetic fixtures, including the model and mailbox fixture. Failed or incomplete observations stay available, with a preboot checkpoint. Both input domains, distinct boot IDs, tracer output, original alias diagnostics, approved-scope demo and crash recovery are still verified. An inaccessible guest reading blocks a strict legacy verdict even if its other test steps pass.
+ 
+-A plausible next failure is the in-app SELinux enforcement check. Android 15 restricts the access that can be granted to untrusted apps for `selinuxfs` files. Both retained `Enforcing` results in the old dossier came from the ADB shell. The worker still requires its own positive reading in both domains as well as the shell observations. The fixed collector can identify which probe failed on the next run. [Android 15 platform policy](https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/android15-release/private/app_neverallows.te)
++The lab verifier marks every report with its restricted scope. The phone installer rejects that dossier type, including simple relabeling, and the scheduled worker still requires fresh direct native enforcement before opening Bridge credentials. Bridge v1.0, the worker and checker's byte custody, and hard-link checks are preserved. The app-denied read is a separate unresolved requirement for physical commissioning. A supported trusted measurement available at phone startup would need independent verification on that target. The CI observer is available only in the disposable lab.
+ 
+-| Evidence | Verified result |
++## Evidence and acceptance
++
++| Check | Result |
+ | --- | --- |
+-| v3.1, published GitHub run | The pinned Linux dossier passed the original v3.1 verifier with 252/252 tests and two live checker traces. The pinned Android artifact reproduced the original refusal. x86 API 35 booted and the legacy hard-link fixture recorded `EACCES`. ARM was skipped. |
+-| v3.1.1, unprivileged Linux | 270/270 release tests, six functional checks and six workflow tests passed. Local `ptrace` permission denied both fresh checker observers. A current complete Linux dossier requires the new GitHub run. |
+-| v3.1.1, failure path | A controlled failure of the real guest producer was carried intact through both security-domain labels and both reboot phases. The preboot checkpoint survived and the final verifier explained the rejection. Hardware readings and the external reboot were simulated for this regression. |
+-| v3.1.1, coding exercise | A real pseudo-terminal recorded one approval. Local expression search proposed the repair through the offline fixture transport. The actual created source improved from 2/5 to 5/5 supplied tests and 55/405 to 405/405 exhaustive inputs. A delivery retry returned identical sealed bytes and preserved the inode. |
+-| Current deployment gates | New native x86 and ARM results, a live free-model coding mission, and scheduled coding delivery on the physical Samsung await verification. Samsung commissioning is on hold. |
++| Historical Linux v3.1.1 CI | 270/270, two live checker observations and a valid Linux dossier |
++| Historical Android v3.1.1 CI | x86 stage A and reboot recorded. Four native SELinux reading failures. Legacy link fixture denied. ARM skipped. |
++| Current unprivileged Linux | 280/280 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
++| Current synthetic repair | One PTY approval. Bounded local search through the fixture transport. The committed source passed 5/5 examples and 405/405 inputs. Verifier confirmed the inode identity and byte-identical sealed delivery. |
++| Current Android lab | x86 and ARM64 tests, traces, post-reboot recovery, and lab verdict await the new CI run. |
++| Phone and live provider | Physical commissioning remains on hold. New live free-model proposal and scheduled phone delivery remain unverified. |
+ 
+-Independent review also found that the installer could accept an emulator identity as the physical target. The installer and the operational marker now require the explicit Boolean result for a non-emulator. Native reads use both the kernel and boot emulator indications. Invalid or contradictory results block the worker. Empty properties follow Android’s convention for an unasserted emulator indicator. These indicators do not authenticate physical hardware. CPU ABI and kernel architecture must agree. API 36+ requires an observed minor or full SDK property with cross-checks when both carry a value. [Android Build emulator indicator](https://android.googlesource.com/platform/frameworks/base/+/HEAD/core/java/android/os/Build.java)
++`evidence/v311-ci/` contains the two original raw GitHub dossiers. `evidence/v312-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
+ 
+-## The phone workflow
++## Reproduce on disposable Linux
++
++Use an unprivileged Linux account, Python 3.10+, Git and strace. The separate workflow test uses Bash and PyYAML. A blocked observer leaves the full Linux release gate open.
++
++```sh
++python3 -I -S -B ci/pack.py verify
++python3 -I -S -B ci/check_linux.py
++python3 -I -B ci/test_workflows.py
++python3 -I -S -B ci/verify_revision_evidence.py
++```
++
++## Intended phone workflow after commissioning
+ 
+ 1. Luna submits a registered mailbox task in the `freedom-v10-r3-*` namespace. The worker measures the baseline. The terminal presents its failures, the exact prompt, free model, task fingerprint, permitted write, receipt destinations, one-call limit and one-hour grant.
+ 2. One local `APPROVE <id>` binds those details to the workspace, installed runtime and protected test bytes. The worker uses the existing Bridge v1.0 lock, battery check, model price check and three-attempt daily budget. It records a durable claim before inference. The model can return one expression of up to 31 postfix tokens using `x`, `d`, `cap`, `zero`, `add`, `sub`, `min` and `max`.
+@@ -51,42 +65,3 @@
+ 
+ **Security boundary.** The OS, Termux UID, operator, installed supervisor and pinned Bridge are trusted. The checker runs with fixed arguments, a clean environment, closed inherited descriptors, bounded input and a fixed working directory. The grammar has no file paths, shell, imports, plugins, tools or credential access. A hostile process already holding the Termux UID is outside this threat model. Each seal is an integrity checksum. Live provider provenance requires the actual Bridge claim, receipt and delivery evidence. The original worker and its in-place hard-link checks retain their original acceptance criteria.
+ 
+-## Release gates and evidence
+-
+-- Linux must pass every named case, including two genuine multi-link controls, single-approval workflow checks and fresh live syscall observations from startup through exit for both checker modes.
+-- Each Android ABI must run both run-as and the normal Termux app, before and after a real reboot. The gate requires four matching phase records, increasing external boot count, distinct kernel boot IDs, independent captures in both modes, active SELinux enforcement, matching guest platform readings, the 45 create-only tests, 27 regressions, and both fixture and pseudo-terminal repairs. Both workers must recover an interrupted edit and preserve completed reports across the reboot.
+-- Hard-link fixture denial remains recorded as **89/91**. The create-only gate admits only the two named construction failures with attributed diagnostics and an independently matched native alias probe. A different legacy failure, unrecognized trace or incomplete observation blocks it. The legacy in-place gate still requires a genuine two-name inode and all original tests.
+-- A guest collector checkpoints the two pre-reboot readings to disk before requesting a single reboot. A failed reconnect produces a partial dossier with its reason. If the collector process stops during reboot, the shell can recover the preboot checkpoint. The verifier refuses incomplete records. Runner loss before artifact upload can still prevent retrieval.
+-- The Linux verifier checks the externally measured raw-file digest, repository commit, guest ABI and API. Installation requires Linux, x86 API 35 and ARM64 API 37 records for the same commit, runtime and proof suite. The physical platform must match the reviewed ARM major/minor SDK, normal application domain, architecture, page size and enforcement. The operator authenticates the GitHub run that supplied the files and digests.
+-
+-`evidence/v311-status.json` identifies the historical data, local results and open gates. `evidence/v31-ci/` contains the original GitHub dossiers. `evidence/v311-controlled-rejection.json` contains the explicitly simulated four-phase case. `evidence/v311-collection-red.txt`, `evidence/v311-collection-green.txt` and `evidence/v311-linux.txt` contain the actual test output. `evidence/revision/` contains the fresh grant, claim, journal, receipt, source, original inode identity, terminal transcript, seal and returned bytes. `evidence/v311-changes.json` lists content hashes against v3.1. `SHA256SUMS` covers this release. Older version-prefixed files are historical.
+-
+-## Reproduce on disposable Linux
+-
+-Use an unprivileged Linux user, Python 3.10+, Git and strace in a private extraction.
+-
+-```sh
+-python3 -I -S -B ci/pack.py verify
+-python3 -I -S -B ci/check_linux.py
+-```
+-
+-The second command exits nonzero if any required observation is missing. The single-approval demonstration and readback of the shipped evidence can also run individually.
+-
+-```sh
+-python3 -I -S -B ci/revision_lab.py tty
+-python3 -I -S -B ci/verify_revision_evidence.py
+-```
+-
+-For a fresh private fixture workspace run `python3 -I -S -B ci/revision_lab.py export ../fresh-demo`. The developer-only workflow checks use an environment with PyYAML and Bash and run with `python3 -I -B ci/test_workflows.py`. The worker, release verifier and publisher use the Python standard library. To reproduce the archive use `python3 -I -S -B ci/pack.py ../rebuild.zip` with a fresh destination.
+-
+-## Later approved deployment
+-
+-Samsung deployment remains on hold. After a positive three-dossier commissioning run, independent review and separate local deployment approval, use a clean private extraction in native Termux. The operator supplies the actual files and the three independently recorded SHA-256 values.
+-
+-```sh
+-python -I -S -B revision_release.py install "$LINUX_JSON" "$LINUX_SHA" "$X86_JSON" "$X86_SHA" "$ARM_JSON" "$ARM_SHA"
+-```
+-
+-The installer validates target and evidence before asking for local confirmation. It syncs a private staging directory and publishes the complete installation in one rename. It recognizes an identical retry and stops on a conflicting preexisting installation. The dedicated launcher `~/.freedom-revisions/app/revision-job.sh schedule` requests job 31742 every 30 minutes subject to Android scheduling. The ordinary commands on this launcher are `submit <id> "<goal title>"`, `review-next` and `show <id>`. A poll runs `once`. Provisioning and each coding mission have separate local approvals.
+-
+-After deployment approval, qualify the provider with one fresh registered live mission. Preserve its task and grant, the real Bridge journal and receipt, the source, the sealed report and its mailbox readback. The included `prove_proposal.py` can verify an exported task/receipt pair by independently obtained hashes. To extend the worker, free models can add a failing synthetic case, change the bounded implementation, run the release tests and submit the new runtime to both disposable guests.
+--- a/__main__.py
++++ b/__main__.py
+@@ -10,10 +10,10 @@
+ import zipfile
+ 
+ REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
+-BASE="9b1f3dec742576d7a01f756100a0291829de42f2"
+-SOURCE="freedom-revisions-v31"
+-BRANCH="freedom-revisions-v311"
+-TITLE="FREEDOM 3.1.1 native Android evidence collection"
++BASE="2bfd00d45b966405406b871305c80f1622846df8"
++SOURCE="freedom-revisions-v311"
++BRANCH="freedom-revisions-v312"
++TITLE="FREEDOM 3.1.2 native Android lab observation"
+ ROOT="repos/"+REPO
+ RUNS="https://github.com/"+REPO+"/actions"
+ class Halt(Exception):pass
+@@ -31,7 +31,7 @@
+     files={}
+     with zipfile.ZipFile(archive) as z:
+         entries=z.infolist()
+-        need(1<len(entries)<=128 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
++        need(1<len(entries)<=144 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
+         for item in entries:
+             name=item.filename
+             need(all(re.fullmatch(r"[A-Za-z0-9_.-]+",p) and p not in (".","..") for p in name.split("/"))
+--- a/ci/android_host.py
++++ b/ci/android_host.py
+@@ -73,7 +73,7 @@
+                 if failed_values:reason+=" observed="+json.dumps(failed_values,sort_keys=True,ensure_ascii=True)[:300]
+         super().__init__(reason)
+ 
+-def read_phase(raw,name,nonce):
++def read_phase(raw,name,nonce,*,lab_observed=False):
+     require(len(raw)<=131072,"oversized_result")
+     record=phase.fs.decode(raw)
+     require(isinstance(record,dict) and record.get("phase")==name and record.get("session")==nonce,
+@@ -83,7 +83,15 @@
+         raise RejectedPhase(raw,record,str(reason)[:300])
+     lane,stage=name.split("-")
+     try:
+-        require(set(record)=={"phase","session","identity","steps","passed"} and
++        keys={"phase","session","identity","steps","passed"}
++        if lab_observed:
++            keys.add("lab_only")
++            require(record.get("lab_only") is True,"missing_lab_phase_scope")
++        if lab_observed and "guest_enforcement_denial" in record:
++            keys.add("guest_enforcement_denial")
++            require(phase.lab_guest_identity(record["guest_enforcement_denial"])==record["identity"],"guest_identity_mismatch")
++        require(not lab_observed or phase.fs.wire(record)==raw,"noncanonical_lab_record")
++        require(set(record)==keys and
+                 isinstance(record["identity"],dict) and isinstance(record["steps"],dict),"incomplete_phase")
+         phase.check_domain(lane,record["identity"])
+         require(set(record["steps"])==set(phase.STEPS[stage]) and
+@@ -138,7 +146,15 @@
+         enforcement=self.shell("/system/bin/getenforce").stdout.decode("ascii").strip()
+         require(enforcement=="Enforcing","disposable_selinux_not_enforcing")
+         return enforcement
+-    def stage(self,nonce,alias):
++    def observe_enforcement(self):
++        """Sample the original non-root ADB shell on this fixed disposable guest."""
++        def read(*args):return self.shell(*args,timeout=15).stdout.decode("ascii").strip()
++        return dict(serial=self.serial,uid=read("/system/bin/id","-u"),
++                    domain=read("/system/bin/id","-Z"),
++                    boot_id=read("/system/bin/cat","/proc/sys/kernel/random/boot_id"),
++                    boot_count=read("settings","get","global","boot_count"),
++                    enforcement=read("/system/bin/getenforce"))
++    def stage(self,nonce,alias,*,lab_observed=False):
+         self.shell("run-as "+PKG+" sh -c 'umask 077 && mkdir "+D+" && mkdir "+D+"/ci'")
+         def put(path,raw,executable=False):
+             expr="umask 077 && cat > "+D+"/"+path
+@@ -147,9 +163,10 @@
+         for f in FILES:put(f,(KIT/f).read_bytes())
+         put("session",nonce.encode())
+         put("stage-b-evidence.txt",alias)
++        mode=" lab-observed" if lab_observed else ""
+         for name in PHASES:
+             body=("#!"+P+"/bin/sh\numask 077\n"+P+"/bin/env -i HOME="+H+" PATH="+P+
+-                  "/bin:/system/bin LC_ALL=C "+P+"/bin/python -I -S -B "+D+"/ci/native_phase.py "+name+
++                  "/bin:/system/bin LC_ALL=C "+P+"/bin/python -I -S -B "+D+"/ci/native_phase.py "+name+mode+
+                   " >"+D+"/"+name+".console 2>&1\nrc=$?\necho \"$rc\" >"+D+"/"+name+
+                   ".exit-tmp\nmv "+D+"/"+name+".exit-tmp "+D+"/"+name+".exit\nexit \"$rc\"\n")
+             put("start-"+name,body.encode("ascii"),True)
+@@ -163,7 +180,7 @@
+                 if xy:self.shell("input","tap",*xy)
+             time.sleep(1)
+         raise RuntimeError("Termux terminal did not obtain focus; no input sent")
+-    def run(self,name,nonce):
++    def run(self,name,nonce,*,lab_observed=False):
+         require(name in PHASES,"unregistered_phase")
+         path=D+"/start-"+name
+         software_arm=os.environ.get("FREEDOM_EXPECT_ABI")=="arm64-v8a"
+@@ -182,14 +199,15 @@
+         while True:
+             p=self.adb("exec-out","run-as",PKG,"cat",D+"/"+name+".json",check=False)
+             if p.returncode==0 and p.stdout.startswith(b"{"):
+-                record=read_phase(p.stdout,name,nonce)
++                record=read_phase(p.stdout,name,nonce,lab_observed=lab_observed)
+                 return record
+             done=self.adb("exec-out","run-as",PKG,"cat",D+"/"+name+".exit",check=False)
+             if re.fullmatch(rb"[0-9]+\s*",done.stdout):
+                 log=self.adb("exec-out","run-as",PKG,"tail","-c","700",D+"/"+name+".console",check=False)
+                 # A publication and exit can land between the first read and this check.
+                 final=self.adb("exec-out","run-as",PKG,"cat",D+"/"+name+".json",check=False)
+-                if final.stdout.startswith(b"{"):return read_phase(final.stdout,name,nonce)
++                if final.returncode==0 and final.stdout.startswith(b"{"):
++                    return read_phase(final.stdout,name,nonce,lab_observed=lab_observed)
+                 raise RuntimeError("phase exited "+done.stdout.decode().strip()+" without a record: "+
+                                    log.stdout.decode(errors="replace")[-650:])
+             require(time.monotonic()<deadline,"phase_result_unavailable_"+name)
+@@ -233,16 +251,20 @@
+     finally:os.close(directory)
+ 
+ def main(*,save_raw=False):
+-    require(sys.argv[1:]==["stage-b-record"],"fixed_input_required")
++    lab_observed=sys.argv[1:]==["stage-b-record","lab-observed"]
++    require(sys.argv[1:]==["stage-b-record"] or lab_observed,"fixed_input_required")
++    import revision_release as release
+     emu=Emulator();nonce=secrets.token_hex(16)
+     alias=Path("stage-b-record").read_bytes()
+     require(len(alias)<=16000,"oversized_stage_b")
+-    emu.stage(nonce,alias)
++    emu.stage(nonce,alias,lab_observed=lab_observed)
+     complete=True; attestations={}; probes=[]; records={};boot={};errors={}
++    brackets={}
+     write_evidence=save_raw and os.environ.get("GITHUB_ACTIONS")=="true" and bool(os.environ.get("GITHUB_SHA"))
+     def save(filename,phase_errors):
+-        import revision_release as release
+         dossier=release.android_dossier(nonce,records,boot,os.environ["GITHUB_SHA"],alias.decode("ascii"),phase_errors)
++        if lab_observed:
++            dossier.update(kind="android-observed-lab",shell_brackets=brackets)
+         write_dossier_once(Path(filename),phase.fs.wire(dossier))
+     for stage in ("pre","post"):
+         if stage=="post":
+@@ -256,11 +278,21 @@
+         for lane in ("runas","app"):
+             name=lane+"-"+stage
+             try:
+-                result=emu.run(name,nonce)
++                if lab_observed:
++                    observation=brackets[name]={"before":emu.observe_enforcement()}
++                    release.check_shell_sample(observation["before"])
++                    result=emu.run(name,nonce,lab_observed=True)
++                    observation["phase_sha256"]=phase.fs.sha(phase.fs.wire(result))
++                    records[name]=result
++                    observation["after"]=emu.observe_enforcement()
++                    release.check_shell_bracket(observation,result)
++                else:
++                    result=emu.run(name,nonce)
+                 records[name]=result
+                 print("FREEDOM_PHASE "+json.dumps(result,sort_keys=True),flush=True)
+                 required=("alias","suite","regressions","demo","trace","prepare") if stage=="pre" else ("reboot","commission")
+-                legacy_ok=all(result["steps"][key]["passed"] is True for key in required)
++                legacy_ok=("guest_enforcement_denial" not in result and
++                           all(result["steps"][key]["passed"] is True for key in required))
+                 complete=complete and legacy_ok
+                 if stage=="pre":probes.append((lane,result["identity"]["domain"],result["steps"]["alias"]))
+                 if stage=="post" and legacy_ok:
+--- a/ci/check_linux.py
++++ b/ci/check_linux.py
+@@ -16,8 +16,8 @@
+     "ci/test_revision.py": 45,
+     "ci/test_revision_alias_host.py": 2,
+     "ci/test_trace.py": 6,
+-    "ci/test_revision_release.py": 38,
+-    "ci/test_collection.py": 16,
++    "ci/test_revision_release.py": 44,
++    "ci/test_collection.py": 20,
+ }
+ CHECKS = (
+     ("ci/verify_evidence.py",),
+--- a/ci/commission.sh
++++ b/ci/commission.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # Test only the single disposable emulator attached to this public lab job.
+ set -euo pipefail
+-[[ $# == 0 || ( $# == 1 && "$1" == collect ) ]] || exit 20
++[[ $# == 0 || ( $# == 1 && ( "$1" == collect || "$1" == collect-lab ) ) ]] || exit 20
+ [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == jaqenhghar77777-dev/freedom-android-emulator-lab ]]
+ serial=$(adb get-serialno)
+ [[ "$serial" =~ ^emulator-[0-9]+$ && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+@@ -33,7 +33,9 @@
+     echo "Observer package unavailable. The trace probe will record its own result."
+ fi
+ n=0
+-python3 -I -S -B ci/android_host.py stage-b-record || n=$?
++mode=()
++if [[ "${1:-}" == collect-lab ]]; then mode+=(lab-observed); fi
++python3 -I -S -B ci/android_host.py stage-b-record "${mode[@]}" || n=$?
+ echo "FREEDOM_FINAL legacy_stage_b_rc=$b legacy_phases_rc=$n"
+ if [[ "$n" != 0 && ! -e revision-android.json && -s revision-android.preboot.json ]]; then
+     cp revision-android.preboot.json revision-android.json
+@@ -42,7 +44,7 @@
+ if [[ -f revision-android.json ]]; then shasum -a 256 revision-android.json; fi
+ legacy=fail
+ if [[ "$b" == 0 && "$n" == 0 ]]; then legacy=pass; fi
+-if [[ "${1:-}" == collect ]]; then
++if [[ "${1:-}" == collect || "${1:-}" == collect-lab ]]; then
+     [[ -s revision-android.json ]] || { echo "No raw Android observations"; exit 1; }
+     (set -C; printf '%s\n' "$legacy" > legacy-result.txt)
+     exit 0
+--- a/ci/native_phase.py
++++ b/ci/native_phase.py
+@@ -114,8 +114,30 @@
+             results[step]={"passed":False,"error":(type(exc).__name__+" "+str(exc))[-650:]}
+     return results
+ 
++def denied_enforcement(diagnostic):
++    return (isinstance(diagnostic,dict) and diagnostic.get("stage")=="identity" and
++            diagnostic.get("failures")=={"selinux":{"kind":"command_failed","rc":1,"stdout":"",
++                "stderr":"getenforce: Couldn't get enforcing status: Permission denied"}} and
++            type(diagnostic["failures"]["selinux"]["rc"]) is int)
++
++def lab_guest_identity(diagnostic):
++    fs.need(denied_enforcement(diagnostic),"unexpected_guest_identity_failure")
++    observed=diagnostic["observed"]
++    fields=("abi","api","uname","domain","sdk_minor","page_bytes")
++    api=observed["api"]
++    fs.need(re.fullmatch(r"[1-9][0-9]{0,2}",api),"invalid_guest_api")
++    expected=set(fields)|{"qemu","boot_qemu"}
++    if int(api)>=36:expected.update(("sdk_minor_property","sdk_full_property"))
++    fs.need(set(observed)==expected,"unexpected_guest_observations")
++    flags=(observed["qemu"],observed["boot_qemu"])
++    fs.need("1" in flags and all(value in ("","1") for value in flags),"native_emulator_required")
++    minor=revision.sdk_minor_from_properties(api,observed["sdk_minor_property"],observed["sdk_full_property"]) if int(api)>=36 else "0"
++    fs.need(minor==observed["sdk_minor"],"unbound_guest_sdk_minor")
++    return {**{name:observed[name] for name in fields},"emulator":True}
++
+ def main(args):
+-    fs.need(len(args)==1 and args[0] in {lane+"-"+p for lane in ("runas","app") for p in STEPS},"fixed_phase")
++    lab_observed=args[1:]==["lab-observed"]
++    fs.need((len(args)==1 or lab_observed) and args[0] in {lane+"-"+p for lane in ("runas","app") for p in STEPS},"fixed_phase")
+     lane,phase=args[0].split("-")
+     fs.need(lab.disposable()==str(phone.HOME) and KIT==phone.HOME/"freedom-finish-lab","fixed_disposable_kit")
+     os.umask(0o077)
+@@ -125,9 +147,15 @@
+         name=args[0]
+         fs.atomic_new(fd,name+".started",nonce.encode())
+         record={"phase":name,"session":nonce,"passed":False,"steps":{}}
++        if lab_observed:record["lab_only"]=True
+         stage="identity"
+         try:
+-            identity=commission.revision_identity()
++            try:
++                identity=commission.revision_identity()
++            except revision.PlatformRefusal as exc:
++                if not lab_observed or not denied_enforcement(exc.diagnostic):raise
++                identity=lab_guest_identity(exc.diagnostic)
++                record["guest_enforcement_denial"]=exc.diagnostic
+             record["identity"]=identity
+             stage="domain"
+             check_domain(lane,identity)
+--- a/ci/test_collection.py
++++ b/ci/test_collection.py
+@@ -55,13 +55,14 @@
+     return subprocess.CalledProcessError(1, ["/system/bin/getenforce"], output="",
+                                           stderr="getenforce: Couldn't get enforcing status: Permission denied\n")
+ 
+-def run_guest(root, phase, **opts):
++def run_guest(root, phase, *, lab_observed=False, **opts):
+     kit = root / "freedom-finish-lab"
+     if not kit.exists():
+         kit.mkdir(mode=0o700)
+         with fs.root(kit) as fd: fs.create_file(fd, "session", NONCE.encode())
+     lane, stage = phase.split("-")
+     simulated = {k: {"passed": True} for k in guest.STEPS[stage]}
++    if stage=="post":simulated["commission"]["attestation"]={"fixture":True}
+     with contextlib.ExitStack() as stack:
+         stack.enter_context(mock.patch.object(guest, "KIT", kit))
+         stack.enter_context(mock.patch.object(guest.phone, "HOME", root))
+@@ -69,11 +70,97 @@
+         stack.enter_context(mock.patch.object(guest.lab, "disposable", return_value=str(root)))
+         stack.enter_context(platform(lane=lane, **opts))
+         action = stack.enter_context(mock.patch.object(guest, "evaluate", return_value=simulated))
+-        rc = guest.main([phase])
++        rc = guest.main([phase,"lab-observed"] if lab_observed else [phase])
+     raw = (kit / (phase + ".json")).read_bytes()
+     return rc, raw, action.call_count
+ 
+ class Collection(unittest.TestCase):
++    def test_lab_transport_preserves_guest_denial_without_inventing_enforcement(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            rc,raw,actions=run_guest(Path(tmp),"app-pre",lab_observed=True,errors={"/system/bin/getenforce":denied()})
++        self.assertEqual((rc,actions),(0,1))
++        row=host.read_phase(raw,"app-pre",NONCE,lab_observed=True)
++        self.assertNotIn("selinux",row["identity"])
++        self.assertTrue(guest.denied_enforcement(row["guest_enforcement_denial"]))
++        with self.assertRaises(host.RejectedPhase):host.read_phase(raw,"app-pre",NONCE)
++
++    def test_lab_guest_stops_on_permissive_or_a_second_failed_measurement(self):
++        for opts in ({"enforcement":"Permissive"},{"page":-1,"errors":{"/system/bin/getenforce":denied()}},
++                     {"errors":{"/system/bin/getenforce":PermissionError(13,"denied")}},
++                     {"qemu":"0","boot_qemu":"0","errors":{"/system/bin/getenforce":denied()}}):
++            with self.subTest(opts=opts),tempfile.TemporaryDirectory() as tmp:
++                rc,raw,actions=run_guest(Path(tmp),"app-pre",lab_observed=True,**opts)
++                self.assertEqual((rc,actions),(1,0))
++                self.assertNotIn("identity",fs.decode(raw))
++
++    def test_observer_brackets_execution_and_retains_a_failed_final_read(self):
++        archived=fs.decode((ROOT/"evidence/v311-ci/revision-android.json").read_bytes())
++        with tempfile.TemporaryDirectory() as tmp,contextlib.ExitStack() as stack:
++            root=Path(tmp);stack.callback(os.chdir,Path.cwd());os.chdir(root)
++            Path("stage-b-record").write_text(archived["stage_b"])
++            device=mock.Mock()
++            good=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",
++                      boot_id="f0b77590-6ae4-4e21-a64b-7585a61dfa83",boot_count="1",enforcement="Enforcing")
++            denied_sample=dict(good,enforcement="Permissive")
++            # Reject runas-pre before launch. App-pre runs, but its closing
++            # sample is rejected. Postboot gets two bounded, successful pairs.
++            post=dict(good,boot_id="c3a7bb13-d08b-4253-950a-e2573a9d88d7",boot_count="2")
++            device.observe_enforcement.side_effect=[denied_sample,good,denied_sample,post,post,post,post]
++            def read(name,session,*,lab_observed):
++                self.assertTrue(lab_observed)
++                _,raw,_=run_guest(root,name,lab_observed=True,errors={"/system/bin/getenforce":denied()})
++                return host.read_phase(raw,name,session,lab_observed=True)
++            device.run.side_effect=read
++            device.reboot.return_value=archived["host_boot"]
++            device.adb.return_value.stdout=b""
++            stack.enter_context(mock.patch.object(host,"Emulator",return_value=device))
++            stack.enter_context(mock.patch.object(host.secrets,"token_hex",return_value=NONCE))
++            stack.enter_context(mock.patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_SHA":SHA}))
++            stack.enter_context(mock.patch.object(sys,"argv",["android_host.py","stage-b-record","lab-observed"]))
++            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
++            self.assertEqual(host.main(save_raw=True),1)
++            data=fs.decode(Path("revision-android.json").read_bytes())
++            self.assertEqual(data["kind"],"android-observed-lab")
++            self.assertNotIn("runas-pre",data["phases"])
++            self.assertIn("app-pre",data["phases"])
++            self.assertEqual(data["shell_brackets"]["app-pre"]["after"],denied_sample)
++            self.assertIn("unverified_shell_enforcement_sample",data["phase_errors"]["app-pre"])
++            checkpoint=fs.decode(Path("revision-android.preboot.json").read_bytes())
++            self.assertEqual(checkpoint["shell_brackets"]["app-pre"],data["shell_brackets"]["app-pre"])
++            calls=[(call[0],call[1][0] if call[0]=="run" else None) for call in device.mock_calls
++                   if call[0] in ("run","reboot","observe_enforcement")]
++            self.assertEqual(calls[:5],[("observe_enforcement",None),("observe_enforcement",None),("run","app-pre"),
++                                       ("observe_enforcement",None),("reboot",None)])
++            with self.assertRaisesRegex(fs.Stop,"incomplete_android_phases") as failure:release.check_android_lab(data)
++            self.assertIn("unverified_shell_enforcement_sample",str(failure.exception))
++
++    def test_denied_guest_never_emits_legacy_commission_even_with_green_legacy_steps(self):
++        with tempfile.TemporaryDirectory() as tmp,contextlib.ExitStack() as stack:
++            root=Path(tmp);stack.callback(os.chdir,Path.cwd());os.chdir(root)
++            Path("stage-b-record").write_text("STAGE_B_PASS: disposable Android native Python preflight")
++            device=mock.Mock()
++            good=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",enforcement="Enforcing",
++                      boot_id="f0b77590-6ae4-4e21-a64b-7585a61dfa83",boot_count="1")
++            post=dict(good,boot_id="c3a7bb13-d08b-4253-950a-e2573a9d88d7",boot_count="2")
++            device.observe_enforcement.side_effect=[good]*4+[post]*4
++            def read(name,session,*,lab_observed):
++                _,raw,_=run_guest(root,name,lab_observed=lab_observed,errors={"/system/bin/getenforce":denied()})
++                return host.read_phase(raw,name,session,lab_observed=lab_observed)
++            device.run.side_effect=read
++            device.reboot.return_value=dict(before=1,after=2,selinux_before="Enforcing",selinux_after="Enforcing")
++            device.adb.return_value.stdout=b""
++            stack.enter_context(mock.patch.object(host,"Emulator",return_value=device))
++            stack.enter_context(mock.patch.object(host.secrets,"token_hex",return_value=NONCE))
++            stack.enter_context(mock.patch.dict(os.environ,{"GITHUB_ACTIONS":"true","GITHUB_SHA":SHA}))
++            stack.enter_context(mock.patch.object(sys,"argv",["android_host.py","stage-b-record","lab-observed"]))
++            log=stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
++            self.assertEqual(host.main(save_raw=True),1)
++            data=fs.decode(Path("revision-android.json").read_bytes())
++            self.assertTrue(all(row["steps"]["commission"]["passed"] for name,row in data["phases"].items() if name.endswith("-post")))
++            self.assertEqual(len(data["phases"]),4)
++            self.assertEqual(data["phase_errors"],{})
++            self.assertNotIn("FREEDOM_COMMISSION_",log.getvalue())
++
+     def test_guest_denial_survives_all_four_phases_and_external_reboot(self):
+         archived = json.loads((ROOT/"evidence/v31-ci/revision-android.json").read_bytes())
+         with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
+--- a/ci/test_revision_release.py
++++ b/ci/test_revision_release.py
+@@ -66,6 +66,30 @@
+         rows[mode]=observe.parse_trace(raw,argv)
+     return dict(release.header("linux",COMMIT),suites={k:inventory(k) for k in release.EXPECTED},python=cmd[0],checker=cmd[-1],traces=rows)
+ 
++def observed_lab(source,*,guest_readable=False):
++    # Use the actual permission-denied diagnostic from v3.1.1. Test step
++    # inventories and ADB samples are constructed controls, never lab credentials.
++    archived=fs.decode((KIT/"evidence/v311-ci/revision-android.json").read_bytes())
++    d=copy.deepcopy(source)
++    d.update(kind="android-observed-lab",shell_brackets={})
++    for name,row in d["phases"].items():
++        lane,stage=name.split("-")
++        identity=row["identity"]
++        row["lab_only"]=True
++        if not guest_readable:
++            del identity["selinux"]
++            reason=release.rejection_detail(archived["phase_errors"][name],name,archived["session"])
++            reason={key:reason[key] for key in ("stage","observed","failures")}
++            reason["observed"].update({key:value for key,value in identity.items() if key!="emulator"})
++            if int(identity["api"])>=36:
++                reason["observed"].update(sdk_minor_property="",sdk_full_property=identity["api"]+"."+identity["sdk_minor"])
++            row["guest_enforcement_denial"]=reason
++        boot=d["phases"][lane+"-post"]["steps"]["revision_reboot"]["observation"]
++        sample=dict(serial="emulator-5554",uid="2000",domain="u:r:shell:s0",enforcement="Enforcing",
++                    boot_id=boot["prior_boot" if stage=="pre" else "current_boot"],boot_count="1" if stage=="pre" else "2")
++        d["shell_brackets"][name]=dict(before=sample,after=dict(sample),phase_sha256=fs.sha(fs.wire(row)))
++    return d
++
+ class Dossier(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+@@ -78,6 +102,77 @@
+         self.pre=self.device["phases"]["app-pre"]["steps"];self.post=self.device["phases"]["app-post"]["steps"]
+     def blocked(self):
+         with self.assertRaises((fs.Stop,ValueError,KeyError)): release.check_android(self.device)
++    def test_lab_accepts_verified_shell_brackets_for_both_targets(self):
++        for source in (self.x,self.a):
++            d=observed_lab(source)
++            result=release.check_android_lab(d)
++            self.assertEqual((result["scope"],result["phone_commissioning"]),("disposable-lab","HOLD"))
++            self.assertNotIn("selinux",result["identity"])
++
++    def test_lab_evidence_cannot_authorize_physical_install(self):
++        target=dict(self.a["phases"]["app-pre"]["identity"],emulator=False)
++        args=(self.l,observed_lab(self.x),observed_lab(self.a),target)
++        with self.assertRaisesRegex(fs.Stop,"wrong_dossier_release"):release.compatibility(*args)
++        relabelled=dict(args[1],kind="android")
++        with self.assertRaisesRegex(fs.Stop,"guest_enforcement_unverified"):release.check_android(relabelled)
++        readable=observed_lab(self.x,guest_readable=True)
++        self.assertEqual(release.check_android_lab(readable)["identity"]["selinux"],"Enforcing")
++        with self.assertRaisesRegex(fs.Stop,"foreign_or_incomplete_phase"):
++            release.check_android(dict(readable,kind="android"))
++
++    def test_missing_or_untrusted_shell_sample_never_qualifies(self):
++        for field,value in (("enforcement","Permissive"),("enforcement",""),("uid","0"),
++                            ("domain","u:r:untrusted_app_27:s0"),("boot_count","01"),("boot_id","invalid")):
++            d=observed_lab(self.x)
++            d["shell_brackets"]["runas-pre"]["after"][field]=value
++            with self.subTest(field=field,value=value),self.assertRaisesRegex(fs.Stop,"unverified_shell_enforcement_sample"):
++                release.check_android_lab(d)
++        d=observed_lab(self.x);del d["shell_brackets"]["runas-pre"]["after"]
++        with self.assertRaisesRegex(fs.Stop,"incomplete_shell_bracket"):release.check_android_lab(d)
++
++    def test_shell_receipts_bind_record_emulator_and_both_kernel_boot_ids(self):
++        for field,value,reason in (("serial","emulator-5556","mixed_shell_devices"),
++                                   ("boot_count","2","shell_reboot_evidence_mismatch"),
++                                   ("boot_id","c3a7bb13-d08b-4253-950a-e2573a9d88d7","shell_reboot_evidence_mismatch")):
++            d=observed_lab(self.x)
++            for sample in ("before","after"):d["shell_brackets"]["app-pre"][sample][field]=value
++            with self.subTest(field=field),self.assertRaisesRegex(fs.Stop,reason):release.check_android_lab(d)
++        d=observed_lab(self.x)
++        d["shell_brackets"]["app-pre"]["phase_sha256"]=d["shell_brackets"]["runas-pre"]["phase_sha256"]
++        with self.assertRaisesRegex(fs.Stop,"shell_phase_or_boot_mismatch"):release.check_android_lab(d)
++
++    def test_shell_samples_do_not_excuse_other_guest_failures(self):
++        d=observed_lab(self.x)
++        r=d["phases"]["app-pre"]
++        r["guest_enforcement_denial"]["failures"]["page_bytes"]={"kind":"unavailable"}
++        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
++        with self.assertRaisesRegex(fs.Stop,"unexpected_guest_identity_failure"):release.check_android_lab(d)
++        for field,value,reason in (("selinux","Permissive","unexpected_guest_observations"),("boot_qemu","0","native_emulator_required"),
++                                   ("sdk_minor","1","unbound_guest_sdk_minor")):
++            d=observed_lab(self.x)
++            r=d["phases"]["app-pre"]
++            r["guest_enforcement_denial"]["observed"][field]=value
++            d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
++            with self.subTest(field=field),self.assertRaisesRegex(fs.Stop,reason):release.check_android_lab(d)
++        d=observed_lab(self.x)
++        r=d["phases"]["app-pre"]
++        r["guest_enforcement_denial"]["failures"]["selinux"]["rc"]=True
++        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
++        with self.assertRaisesRegex(fs.Stop,"unexpected_guest_identity_failure"):release.check_android_lab(d)
++        d=observed_lab(self.x)
++        r=d["phases"]["app-pre"];r["steps"]["trace"]["passed"]=False
++        d["shell_brackets"]["app-pre"]["phase_sha256"]=fs.sha(fs.wire(r))
++        with self.assertRaisesRegex(fs.Stop,"missing_trace_pair"):release.check_android_lab(d)
++
++    def test_lab_cli_checks_pin_and_target_and_cannot_be_reused_as_commissioning(self):
++        data=observed_lab(self.x)
++        good=self.publish_check(data,lab_observed=True)
++        self.assertEqual(good.returncode,0,good.stderr)
++        self.assertEqual(fs.decode(good.stdout)["phone_commissioning"],"HOLD")
++        for proc in (self.publish_check(data),
++                     self.publish_check(data,lab_observed=True,changed={"FREEDOM_EVIDENCE_SHA256":"0"*64}),
++                     self.publish_check(data,lab_observed=True,changed={"FREEDOM_EXPECT_API":"37","FREEDOM_EXPECT_ABI":"arm64-v8a"})):
++            self.assertNotEqual(proc.returncode,0)
+     def run_installed(self, target, *, changes=None, old_marker=False):
+         # Exercise the real installer, public worker entry and on-disk marker. Only the
+         # Android OS readings and Bridge transport are replaced for this fixture.
+@@ -140,7 +235,7 @@
+             self.assertEqual(proc.returncode,0,proc.stderr)
+             record=json.loads((cwd.parent/"result/summary.json").read_bytes())
+             self.assertEqual((record["approval"],record["confirmations"],record["status"]),("real-pty",1,"PASS"))
+-    def publish_check(self, dossier, *, changed=None, absent=()):
++    def publish_check(self, dossier, *, changed=None, absent=(),lab_observed=False):
+         with tempfile.TemporaryDirectory() as tmp:
+             path=Path(tmp)/"revision-android.json"
+             raw=fs.wire(dossier);path.write_bytes(raw)
+@@ -148,7 +243,8 @@
+                      FREEDOM_EXPECT_ABI="x86_64",FREEDOM_EVIDENCE_SHA256=fs.sha(raw))
+             env.update(changed or {})
+             for key in absent:env.pop(key)
+-            return subprocess.run([sys.executable,"-I","-S","-B",str(KIT/"revision_release.py"),"check-android"],
++            command="check-android-lab" if lab_observed else "check-android"
++            return subprocess.run([sys.executable,"-I","-S","-B",str(KIT/"revision_release.py"),command],
+                                   cwd=tmp,env=env,capture_output=True,timeout=20)
+     def test_ci_accepts_both_exact_targets(self):
+         for d,abi,api in ((self.x,"x86_64","35"),(self.a,"arm64-v8a","37")):
+--- a/ci/test_workflows.py
++++ b/ci/test_workflows.py
+@@ -28,19 +28,17 @@
+         self.assertEqual(MAIN["on"], {"push": {"branches": [PUBLISHER.BRANCH]}})
+         self.assertEqual(JOBS["x86"]["if"], PUBLIC)
+         self.assertEqual(JOBS["linux"]["if"], PUBLIC)
+-        for name in ("legacy-in-place", "android-foundation"):
++        for name in ("legacy-in-place", "android-lab"):
+             self.assertIn(PUBLIC, JOBS[name]["if"])
+         self.assertEqual(LANE["jobs"]["collect"]["if"], PUBLIC)
+ 
+-    def test_arm_waits_for_linux_and_independent_x86_verification(self):
+-        self.assertEqual(JOBS["create-only-revision"]["needs"], ["linux", "x86"])
+-        self.assertEqual(JOBS["arm64"]["needs"], "create-only-revision")
++    def test_arm_collects_independent_of_x86_result(self):
+         for name, abi, api in (("x86", "x86_64", "35"), ("arm64", "arm64-v8a", "37")):
++            self.assertNotIn("needs",JOBS[name])
++            self.assertEqual(JOBS[name]["if"],PUBLIC)
+             self.assertEqual(JOBS[name]["uses"], "./.github/workflows/android-lane.yml")
+             self.assertEqual(JOBS[name]["with"], dict(abi=abi, api=api))
+-        self.assertIn("needs.x86.outputs.revision", JOBS["create-only-revision"]["steps"][0]["env"]["VERDICT"])
+-        self.assertEqual(set(JOBS["android-foundation"]["needs"]),
+-                         {"x86", "linux", "arm64", "legacy-in-place", "create-only-revision"})
++        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","legacy-in-place"})
+ 
+     def test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact(self):
+         collector, verifier = (LANE["jobs"][key] for key in ("collect", "verify"))
+@@ -57,7 +55,11 @@
+         self.assertEqual(check["env"], dict(FREEDOM_EXPECT_ABI="${{ inputs.abi }}",
+                                            FREEDOM_EXPECT_API="${{ inputs.api }}",
+                                            FREEDOM_EVIDENCE_SHA256="${{ needs.collect.outputs.sha256 }}"))
+-        self.assertIn("check-android", check["run"])
++        self.assertIn("check-android-lab", check["run"])
++        self.assertIn("lab=pass", check["run"])
++        self.assertNotIn("revision=pass",check["run"])
++        launch=next(step for step in collector["steps"] if step.get("uses","").startswith("reactivecircus/"))
++        self.assertEqual(launch["with"]["script"],"bash ci/commission.sh collect-lab")
+ 
+     def test_actions_are_pinned_and_bash_steps_parse(self):
+         for config in (MAIN, LANE):
+@@ -74,9 +76,9 @@
+                         subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+ 
+     def verdict(self, changes):
+-        step = JOBS["android-foundation"]["steps"][0]
++        step = JOBS["android-lab"]["steps"][0]
+         env = dict(PATH=os.defpath, GITHUB_SHA="a"*40, LINUX="success", X86="success", ARM="success",
+-                   ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
++                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
+         env.update(changes)
+         with tempfile.TemporaryDirectory() as tmp:
+             summary = Path(tmp) / "summary"
+@@ -85,14 +87,15 @@
+             output = summary.read_text()
+             self.assertIn("Commit " + env["GITHUB_SHA"], output)
+             self.assertIn("| Legacy in-place, x86 | " + env["LEGACY"], output)
++            self.assertIn("Physical phone commissioning: HOLD.",output)
+             return proc.returncode
+ 
+     def test_legacy_failure_has_an_independent_verdict(self):
+         self.assertEqual(self.verdict({}), 0)
+ 
+-    def test_missing_native_result_or_digest_holds_foundation(self):
++    def test_missing_native_result_or_digest_holds_lab(self):
+         for change in (dict(LINUX="failure"), dict(X86="failure", ARM="skipped"), dict(ARM="failure"),
+-                       dict(ARM_VERDICT=""), dict(LINUX_SHA=""), dict(X86_SHA="wrong"), dict(ARM_SHA="")):
++                       dict(ARM_VERDICT=""), dict(X86_VERDICT=""), dict(LINUX_SHA=""), dict(X86_SHA="wrong"), dict(ARM_SHA="")):
+             with self.subTest(change=change):
+                 self.assertNotEqual(self.verdict(change), 0)
+ 
+--- a/revision_release.py
++++ b/revision_release.py
+@@ -21,14 +21,15 @@
+ 
+ SCHEMA="freedom-create-only-evidence-3"
+ EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
+-          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":38,"collection":16}
++          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
+ PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
+         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
+         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
+         "ci/test_harness.py","ci/test_publish.py","ci/release_checks.py","ci/tty_host.py","ci/verify_evidence.py",
+         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
+         ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
+-        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json")
++        "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json",
++        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json")
+ def proof_hash():
+     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
+ def header(kind,commit):
+@@ -142,8 +143,30 @@
+         result["failures"]=checks
+     return result
+ 
++def check_shell_sample(sample):
++    fs.need(isinstance(sample,dict) and set(sample)=={"serial","uid","domain","boot_id","boot_count","enforcement"} and
++            sample["uid"]=="2000" and sample["domain"]=="u:r:shell:s0" and sample["enforcement"]=="Enforcing" and
++            re.fullmatch(r"emulator-[0-9]{1,6}",sample["serial"]) and commission.boot_uuid(sample["boot_id"]) and
++            re.fullmatch(r"0|[1-9][0-9]{0,8}",sample["boot_count"]),"unverified_shell_enforcement_sample")
++
++def check_shell_bracket(bracket,row):
++    fs.need(isinstance(bracket,dict) and set(bracket)=={"before","after","phase_sha256"},"incomplete_shell_bracket")
++    before,after=bracket["before"],bracket["after"]
++    check_shell_sample(before)
++    check_shell_sample(after)
++    fs.need(before==after and bracket["phase_sha256"]==fs.sha(fs.wire(row)),"shell_phase_or_boot_mismatch")
++    return before
++
+ def check_android(d):
+     check_header(d,"android")
++    return check_android_steps(d)
++
++def check_android_lab(d):
++    check_header(d,"android-observed-lab")
++    result=check_android_steps(d,lab_observed=True)
++    return dict(result,scope="disposable-lab",phone_commissioning="HOLD")
++
++def check_android_steps(d,*,lab_observed=False):
+     import native_phase
+     session=d["session"];phases=d["phases"];boot=d["host_boot"]
+     fs.need(isinstance(session,str) and re.fullmatch("[0-9a-f]{32}",session)
+@@ -156,7 +179,16 @@
+     if set(phases)!=required or errors:
+         summary=dict(host_boot=[boot["before"],boot["after"]],missing=sorted(required-set(phases)),
+                      rejections={name:rejection_detail(errors[name],name,session) for name in sorted(required & errors.keys())})
++        if lab_observed:
++            summary["collector_errors"]={name:errors[name][:180] for name in sorted(required & errors.keys())
++                                         if isinstance(errors[name],str)}
+         raise fs.Stop("incomplete_android_phases "+fs.wire(summary).decode("ascii").strip())
++    samples={}
++    if lab_observed:
++        brackets=d.get("shell_brackets")
++        fs.need(isinstance(brackets,dict) and set(brackets)==required,"missing_shell_brackets")
++        samples={name:check_shell_bracket(brackets[name],phases[name]) for name in sorted(required)}
++        fs.need(len({sample["serial"] for sample in samples.values()})==1,"mixed_shell_devices")
+     exe=str(phone.PREFIX/"bin/python");checker=str(phone.HOME/"freedom-finish-lab/checker.py")
+     argv=[exe,"-I","-S","-B",checker];pair={"verify":argv,"diagnose":argv+["diagnose"]}
+     seen_boot=None;device=None;outcomes={};observations=set()
+@@ -164,7 +196,7 @@
+     for lane in ("runas","app"):
+         pre,post=phases[lane+"-pre"],phases[lane+"-post"];identity=pre["identity"]
+         native_phase.check_domain(lane,identity)
+-        fs.need(identity.get("selinux")=="Enforcing" and
++        fs.need(
+                 re.fullmatch(r"0|[1-9][0-9]{0,2}",identity.get("sdk_minor","")) and
+                 type(identity.get("page_bytes")) is int and identity["page_bytes"] in (4096,16384,65536),
+                 "incomplete_native_platform_measurement")
+@@ -172,7 +204,16 @@
+         loc=(identity["abi"],identity["api"],identity["uname"],identity["sdk_minor"],identity["page_bytes"])
+         fs.need(device is None or device==loc,"mixed_emulator_records");device=loc
+         for stage,row in (("pre",pre),("post",post)):
+-            fs.need(set(row)=={"phase","session","identity","steps","passed"} and
++            fields={"phase","session","identity","steps","passed"}
++            if lab_observed:
++                fields.add("lab_only")
++                fs.need(row.get("lab_only") is True,"missing_lab_phase_scope")
++            if lab_observed and "guest_enforcement_denial" in row:
++                fields.add("guest_enforcement_denial")
++                fs.need(native_phase.lab_guest_identity(row["guest_enforcement_denial"])==row["identity"],"unbound_guest_identity")
++            else:
++                fs.need(row["identity"].get("selinux")=="Enforcing","guest_enforcement_unverified")
++            fs.need(set(row)==fields and
+                     row["phase"]==lane+"-"+stage and row["session"]==session and
+                     set(row["steps"])==set(native_phase.STEPS[stage]),"foreign_or_incomplete_phase")
+             vals=row["steps"].values()
+@@ -203,6 +244,10 @@
+                 and legacy["build"]==w.build() and legacy["same_seal"] is True and legacy["same_inodes_and_hashes"] is True and
+                 legacy["partial_outcome"]=="OUTCOME_UNKNOWN" and legacy["distinct_kernel_boot_ids"] is True,
+                 "inconsistent_recovery_evidence")
++        if lab_observed:
++            for stage,boot_key,boot_id in zip(("pre","post"),("before","after"),uuids):
++                sample=samples[lane+"-"+stage]
++                fs.need(sample["boot_id"]==boot_id and sample["boot_count"]==str(boot[boot_key]),"shell_reboot_evidence_mismatch")
+         fs.need(seen_boot is None or seen_boot==uuids,"mixed_boot_pair");seen_boot=uuids
+         if c["passed"] is not True:
+             expected="positive_stage_b_record_required" if stage_b=="fixture_denied" else "failed_test_finish.py"
+@@ -213,7 +258,7 @@
+         outcomes[lane]=observed
+     return dict(identity=phases["app-pre"]["identity"],aliases=outcomes,boot_pair=seen_boot)
+ 
+-def check_ci_android(directory, environ):
++def check_ci_android(directory, environ, *, lab_observed=False):
+     """Only a dossier matching the collector digest, checkout and requested guest can pass this CI job."""
+     commit = environ.get("GITHUB_SHA", "")
+     abi = environ.get("FREEDOM_EXPECT_ABI", "")
+@@ -225,7 +270,7 @@
+     raw = prove_proposal.pinned(directory / "revision-android.json", pin, 524288)
+     dossier = fs.decode(raw)
+     fs.need(isinstance(dossier,dict) and dossier.get("commit")==commit, "different_ci_commit")
+-    result = check_android(dossier)
++    result = check_android_lab(dossier) if lab_observed else check_android(dossier)
+     identity = result["identity"]
+     fs.need((identity["abi"], identity["api"])==(abi, api), "different_ci_target")
+     return dict(result, commit=commit, dossier_sha256=pin)
+@@ -299,10 +344,10 @@
+     args=sys.argv[1:]
+     if args==["linux-proof"]:
+         d=linux_dossier(os.environ["GITHUB_SHA"]);check_linux(d);print(fs.wire(d).decode().strip())
+-    elif args==["check-android"]:
++    elif args in (["check-android"],["check-android-lab"]):
+         try:
+-            print(fs.wire(check_ci_android(Path.cwd(),os.environ)).decode().strip())
++            print(fs.wire(check_ci_android(Path.cwd(),os.environ,lab_observed=args==["check-android-lab"])).decode().strip())
+         except (fs.Stop,OSError,ValueError,TypeError,KeyError) as exc:
+             print("Android commissioning held:",str(exc),file=sys.stderr);sys.exit(2)
+     elif len(args)==7 and args[0]=="install":install(args[1:])
+-    else:sys.exit("Expected linux-proof, check-android or install with three reviewed file/hash pairs")
++    else:sys.exit("Expected linux-proof, check-android, check-android-lab or install with three reviewed file/hash pairs")
