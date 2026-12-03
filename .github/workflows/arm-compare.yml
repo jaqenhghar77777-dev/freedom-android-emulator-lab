@@ -1,0 +1,41 @@
+name: FREEDOM ARM64 boot diagnostics 3.1.5
+on:
+  push:
+    branches: [freedom-arm-compare-v315]
+permissions:
+  contents: read
+
+jobs:
+  arm-boot-comparison:
+    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the exact diagnostic release
+        id: release
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -I -S -B ci/pack.py verify
+          test ! -e arm-compare
+      - name: Cold boot the API 36 control
+        run: python3 -I -S -B ci/arm_compare.py 36
+      - name: Cold boot the API 37 target
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: python3 -I -S -B ci/arm_compare.py 37
+      - name: Record comparison and scope
+        if: ${{ !cancelled() && steps.release.outcome == 'success' }}
+        run: |
+          mkdir -p arm-compare
+          python3 -I -S -B ci/arm_compare.py summarize | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Preserve both diagnostic outcomes
+        if: ${{ always() && hashFiles('arm-compare/**') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arm-api36-vs-api37-macos26-${{ github.run_id }}-${{ github.run_attempt }}
+          path: arm-compare/
+          if-no-files-found: error
+          retention-days: 7

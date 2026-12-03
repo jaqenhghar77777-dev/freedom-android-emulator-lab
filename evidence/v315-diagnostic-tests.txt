@@ -1,0 +1,25 @@
+test_a_watchdog_restart_and_wrong_abi_do_not_prove_readiness (__main__.ArmCompare.test_a_watchdog_restart_and_wrong_abi_do_not_prove_readiness) ... ok
+test_avd_normalization_proves_selected_image_and_records_prior_values (__main__.ArmCompare.test_avd_normalization_proves_selected_image_and_records_prior_values) ... ok
+test_cleanup_reaches_helper_after_emulator_launcher_exits (__main__.ArmCompare.test_cleanup_reaches_helper_after_emulator_launcher_exits) ... ok
+test_comparison_is_never_qualification_and_exposes_profile_drift (__main__.ArmCompare.test_comparison_is_never_qualification_and_exposes_profile_drift) ... ok
+test_foreign_or_ambiguous_avd_never_launches (__main__.ArmCompare.test_foreign_or_ambiguous_avd_never_launches) ... ok
+test_host_crash_excerpt_matches_emulator_process_only (__main__.ArmCompare.test_host_crash_excerpt_matches_emulator_process_only) ... ok
+test_launcher_persists_real_child_exit_before_cleanup (__main__.ArmCompare.test_launcher_persists_real_child_exit_before_cleanup) ... FREEDOM_ARM_COMPARE_RESULT 37 BLOCKED
+ok
+test_reports_actual_runtime_exit_and_signal (__main__.ArmCompare.test_reports_actual_runtime_exit_and_signal) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.181s
+
+OK
+test_actions_are_pinned_and_bash_steps_parse (__main__.Workflow.test_actions_are_pinned_and_bash_steps_parse) ... ok
+test_arm_collects_independent_of_x86_result (__main__.Workflow.test_arm_collects_independent_of_x86_result) ... ok
+test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact (__main__.Workflow.test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact) ... ok
+test_legacy_failure_has_an_independent_verdict (__main__.Workflow.test_legacy_failure_has_an_independent_verdict) ... ok
+test_missing_native_result_or_digest_holds_lab (__main__.Workflow.test_missing_native_result_or_digest_holds_lab) ... ok
+test_only_one_fixed_public_push_starts_qualification (__main__.Workflow.test_only_one_fixed_public_push_starts_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.068s
+
+OK

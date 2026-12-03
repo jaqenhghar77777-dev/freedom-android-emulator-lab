@@ -1,0 +1,6 @@
+{"backend": "hvf", "boot_seconds": 900, "gpu": "swiftshader", "image_api": "37.0", "image_tag": "google_apis", "vulkan": false}
+{"elapsed_seconds": 0, "transport": "unavailable"}
+{"boot_completed": "", "elapsed_seconds": 144, "package": "command_timeout", "transport": "device", "window": "command_timeout"}
+{"boot_completed": "command_timeout", "elapsed_seconds": 166, "package": "command_timeout", "transport": "device", "window": "command_timeout"}
+{"boot_completed": "unavailable", "elapsed_seconds": 172, "package": "unavailable", "transport": "device", "window": "unavailable"}
+{"reason": "emulator_process_exited_before_boot", "status": "BLOCKED"}

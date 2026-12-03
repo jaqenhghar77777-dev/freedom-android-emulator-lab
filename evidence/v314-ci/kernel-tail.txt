@@ -1,0 +1,65 @@
+    T1] init: starting service 'boringssl_self_test_apex64'...
+[  122.867854][    T1] init: ... started service 'boringssl_self_test_apex64' has pid 488
+[  122.868812][    T1] init: SVC_EXEC service 'boringssl_self_test_apex64' pid 488 (uid 9999 gid 0+0 context default) started; waiting...
+[  122.869478][    T1] init: Command 'exec_start boringssl_self_test_apex64' action=apexd.status=ready && ro.product.cpu.abilist64=* (/system/etc/init/hw/init.boringssl.zygote64.rc:4) took 574ms and succeeded
+[  124.522896][    T1] init: Service 'boringssl_self_test_apex64' (pid 488) exited with status 0 waiting took 2.061000 seconds
+[  124.524136][    T1] init: Sending SIGKILL to service 'boringssl_self_test_apex64' (pid 488) process group...
+[  124.570058][    T1] init: processing action (security.perf_harden=1) from (/system/etc/init/init-perfetto.rc:19)
+[  124.608496][    T1] init: processing action (init.svc.audioserver=running) from (/system/etc/init/audioserver.rc:43)
+[  124.609434][    T1] init: service 'vendor.audio-hal' requested start, but it is already running (flags: 4, pid: 417, started 28858ms ago)
+[  124.610400][    T1] init: Command 'start vendor.audio-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:45) took 0ms and failed: service vendor.audio-hal-aidl not found
+[  124.611802][    T1] init: Command 'start vendor.audio-effect-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:46) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+[  124.613280][    T1] init: Command 'start vendor.audio-hal-4-0-msd' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:47) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+[  124.614244][    T1] init: Command 'start audio_proxy_service' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:48) took 0ms and failed: service audio_proxy_service not found
+[  124.652892][    T1] init: processing action (ro.persistent_properties.ready=true) from (/system/etc/init/bootstat.rc:57)
+[  124.662276][    T1] init: processing action (ro.persistent_properties.ready=true) from (/system/etc/init/bootstat.rc:61)
+[  124.673618][    T1] init: starting service 'exec 14 (/system/bin/bootstat --set_system_boot_reason)'...
+[  124.914712][    T1] init: ... started service 'exec 14 (/system/bin/bootstat --set_system_boot_reason)' has pid 501
+[  124.916156][    T1] init: Command 'exec_background - system log -- /system/bin/bootstat --set_system_boot_reason' action=ro.persistent_properties.ready=true (/system/etc/init/bootstat.rc:64) took 252ms and succeeded
+[  124.917948][    T1] init: processing action (bootreceiver.enable=1 && ro.product.cpu.abilist64=*) from (/system/etc/init/dmesgd.rc:7)
+[  124.994230][    T1] init: Command 'rm /data/misc/dmesgd/sent_reports.txt' action=bootreceiver.enable=1 && ro.product.cpu.abilist64=* (/system/etc/init/dmesgd.rc:9) took 0ms and failed: unlink() failed: No such file or directory
+[  124.995392][    T1] init: processing action (drm.service.enabled=true) from (/system/etc/init/drmserver.rc:8)
+[  124.997912][    T1] init: starting service 'drm'...
+[  125.641060][    T1] init: ... started service 'drm' has pid 502
+[  125.641776][    T1] init: Command 'start drm' action=drm.service.enabled=true (/system/etc/init/drmserver.rc:9) took 645ms and succeeded
+[  125.665402][    T1] init: processing action (persist.heapprofd.enable= && traced.lazy.heapprofd=) from (/system/etc/init/heapprofd.rc:49)
+[  125.684290][    T1] init: processing action (security.perf_harden=1) from (/system/etc/init/init-perfetto.rc:19)
+[  125.687386][    T1] init: processing action (ro.debuggable=1) from (/system/etc/init/llkd-debuggable.rc:1)
+[  125.773614][    T1] init: Command 'setprop llk.enable ${ro.llk.enable:-0}' action=ro.debuggable=1 (/system/etc/init/llkd-debuggable.rc:2) took 85ms and succeeded
+[  125.799244][    T1] init: processing action (ro.debuggable=*) from (/system/etc/init/llkd.rc:2)
+[  125.836940][    T1] init: processing action (debug.atrace.user_initiated= && persist.traced.enable=1) from (/system/etc/init/perfetto.rc:64)
+[  125.841730][    T1] init: starting service 'traced_probes'...
+[  126.962438][    T1] init: ... started service 'traced_probes' has pid 505
+[  126.967756][    T1] init: Command 'start traced_probes' action=debug.atrace.user_initiated= && persist.traced.enable=1 (/system/etc/init/perfetto.rc:65) took 1125ms and succeeded
+[  126.969630][    T1] init: processing action (persist.traced.enable=1) from (/system/etc/init/perfetto.rc:76)
+[  127.116888][    T1] init: Command 'mkdir /data/misc/perfetto-traces/bugreport 0773 root shell' action=persist.traced.enable=1 (/system/etc/init/perfetto.rc:84) took 135ms and succeeded
+[  127.202986][    T1] init: Command 'mkdir /data/misc/perfetto-traces/profiling 0777 root shell' action=persist.traced.enable=1 (/system/etc/init/perfetto.rc:87) took 83ms and succeeded
+[  127.277608][    T1] init: Service 'exec 14 (/system/bin/bootstat --set_system_boot_reason)' (pid 501) exited with status 0 oneshot service took 2.556000 seconds in background
+[  127.281414][    T1] init: Sending SIGKILL to service 'exec 14 (/system/bin/bootstat --set_system_boot_reason)' (pid 501) process group...
+[  127.481362][    T1] init: Command 'mkdir /data/misc/perfetto-configs 0775 root shell' action=persist.traced.enable=1 (/system/etc/init/perfetto.rc:92) took 141ms and succeeded
+[  127.535302][    T1] init: starting service 'traced'...
+[  127.539342][    T1] init: Created socket '/dev/socket/traced_consumer', mode 666, user 0, group 0
+[  127.666232][    T1] init: Created socket '/dev/socket/traced_producer', mode 666, user 0, group 0
+[  128.404068][    T1] init: ... started service 'traced' has pid 506
+[  128.404916][    T1] init: Command 'start traced' action=persist.traced.enable=1 (/system/etc/init/perfetto.rc:95) took 872ms and succeeded
+[  128.406090][    T1] init: service 'traced_probes' requested start, but it is already running (flags: 132, pid: 505, started 2374ms ago)
+[  128.406810][    T1] init: processing action (ro.persistent_properties.ready=true) from (/system/etc/init/perfetto.rc:129)
+[  128.407620][    T1] init: processing action (persist.debug.perfetto.persistent_sysui_tracing_for_bugreport=) from (/system/etc/init/perfetto.rc:188)
+[  128.465846][    T1] init: Command 'stop perfetto_persistent_sysui_tracing_for_bugreport' action=persist.debug.perfetto.persistent_sysui_tracing_for_bugreport= (/system/etc/init/perfetto.rc:189) took 57ms and succeeded
+[  128.467450][    T1] init: processing action (persist.traced_perf.enable= && sys.init.perf_lsm_hooks=1 && traced.lazy.traced_perf=) from (/system/etc/init/traced_perf.rc:44)
+[  128.493272][    T1] init: processing action (apex.all.ready=true) from (/apex/com.google.android.widevine/etc/com.google.android.widevine.rikers.rc:1)
+[  128.507176][    T1] init: processing action (nonencrypted) from (/system/etc/init/hw/init.rc:1227)
+[  128.584286][    T1] init: starting service 'goldfish-logcat'...
+[  129.018366][    T1] init: ... started service 'goldfish-logcat' has pid 509
+[  129.024134][    T1] init: starting service 'bt_vhci_forwarder'...
+[  129.583526][    T1] init: ... started service 'bt_vhci_forwarder' has pid 511
+[  129.584768][    T1] init: service 'zygote' requested start, but it is already running (flags: 4, pid: 411, started 35985ms ago)
+[  129.588142][    T1] init: starting service 'cameraserver'...
+[  130.544452][    T1] init: ... started service 'cameraserver' has pid 513
+[  130.546366][    T1] init: service 'drm' requested start, but it is already running (flags: 132, pid: 502, started 5500ms ago)
+[  130.550316][    T1] init: starting service 'idmap2d'...
+[  131.453100][    T1] init: ... started service 'idmap2d' has pid 521
+[  131.457416][    T1] init: starting service 'incidentd'...
+[  133.243514][    T1] init: ... started service 'incidentd' has pid 525
+[  133.285454][    T1] init: starting service 'installd'...
+[  133.364022][  T255] servicemanager: Caller(pid=474,uid=1000,sid=u:r:surfaceflinger:s0) Found android.hardware.graphics.composer3.IComposer/default in device VINTF manifest.

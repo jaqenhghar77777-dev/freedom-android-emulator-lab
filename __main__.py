@@ -10,10 +10,11 @@ import time
 import zipfile
 
 REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
-BASE="73d39db7811282cae688214458c11e1c5cc3dd51"
-SOURCE="freedom-revisions-v313"
-BRANCH="freedom-revisions-v314"
-TITLE="FREEDOM 3.1.4 focus and runner reliability"
+BASE="9355574a80eba03b06ca466607208c306b186e9c"
+SOURCE="freedom-revisions-v314"
+BRANCH="freedom-arm-compare-v315"
+WORKFLOW=".github/workflows/arm-compare.yml"
+TITLE="FREEDOM 3.1.5 ARM64 API 36 and 37 boot diagnostics"
 ROOT="repos/"+REPO
 RUNS="https://github.com/"+REPO+"/actions"
 class Halt(Exception):pass
@@ -31,7 +32,7 @@ def payload(archive):
     files={}
     with zipfile.ZipFile(archive) as z:
         entries=z.infolist()
-        need(1<len(entries)<=160 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
+        need(1<len(entries)<=172 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
         for item in entries:
             name=item.filename
             need(all(re.fullmatch(r"[A-Za-z0-9_.-]+",p) and p not in (".","..") for p in name.split("/"))
@@ -40,7 +41,7 @@ def payload(archive):
             need(mode in (0,0o100000),"regular release files required")
             files[name]=z.read(item)
             files[name].decode("utf-8")
-    need({"SHA256SUMS","__main__.py",".github/workflows/finish.yml","ci/android_host.py","phone.py"}<=files.keys(),
+    need({"SHA256SUMS","__main__.py",".github/workflows/finish.yml",WORKFLOW,"ci/android_host.py","phone.py"}<=files.keys(),
          "incomplete release")
     checked=set()
     for line in files["SHA256SUMS"].decode("ascii").splitlines():
@@ -127,7 +128,7 @@ def run_url(api,head):
     reply=api("GET","/actions/runs?branch="+BRANCH+"&head_sha="+oid(head)+"&event=push&per_page=30")
     for run in reply["workflow_runs"]:
         if (run.get("head_sha")==head and run.get("head_branch")==BRANCH and
-            run.get("path")==".github/workflows/finish.yml" and run.get("event")=="push" and type(run.get("id")) is int
+            run.get("path")==WORKFLOW and run.get("event")=="push" and type(run.get("id")) is int
             and run["id"]>0):
             return RUNS+"/runs/"+str(run["id"])
     return None

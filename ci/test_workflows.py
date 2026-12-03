@@ -21,11 +21,22 @@ def workflow(name):
 
 MAIN = workflow("finish.yml")
 LANE = workflow("android-lane.yml")
+COMPARE = workflow("arm-compare.yml")
 JOBS = MAIN["jobs"]
 
 class Workflow(unittest.TestCase):
     def test_only_one_fixed_public_push_starts_qualification(self):
-        self.assertEqual(MAIN["on"], {"push": {"branches": [PUBLISHER.BRANCH]}})
+        self.assertEqual(MAIN["on"], {"push": {"branches": ["freedom-revisions-v314"]}})
+        self.assertEqual(COMPARE["on"],{"push":{"branches":[PUBLISHER.BRANCH]}})
+        diagnostic=COMPARE["jobs"]["arm-boot-comparison"]
+        self.assertEqual(set(COMPARE["jobs"]),{"arm-boot-comparison"})
+        self.assertEqual(diagnostic["if"],PUBLIC)
+        self.assertEqual(diagnostic["runs-on"],"macos-26")
+        shell=[step.get("run","") for step in diagnostic["steps"]]
+        self.assertIn("python3 -I -S -B ci/arm_compare.py 36",shell)
+        self.assertIn("python3 -I -S -B ci/arm_compare.py 37",shell)
+        self.assertFalse(any("commission.sh" in cmd or "check-android-lab" in cmd for cmd in shell))
+        self.assertIn("!cancelled()",next(step["if"] for step in diagnostic["steps"] if step.get("run","").endswith("arm_compare.py 37")))
         self.assertEqual(JOBS["x86"]["if"], PUBLIC)
         self.assertEqual(JOBS["linux"]["if"], PUBLIC)
         for name in ("legacy-in-place", "android-lab"):
@@ -85,7 +96,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(collector["outputs"]["artifact_id"],"${{ steps.upload.outputs.artifact-id }}")
 
     def test_actions_are_pinned_and_bash_steps_parse(self):
-        for config in (MAIN, LANE):
+        for config in (MAIN, LANE, COMPARE):
             self.assertEqual(config["permissions"], {"contents": "read"})
             for job in config["jobs"].values():
                 self.assertNotIn("continue-on-error", job)

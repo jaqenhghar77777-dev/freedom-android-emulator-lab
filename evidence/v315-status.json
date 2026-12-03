@@ -1,0 +1,88 @@
+{
+  "comparison": {
+    "alternate_runner": "macos-15 deferred for clean attribution",
+    "api36": "control",
+    "api37": "target",
+    "arm_guest_ram_mb": 4096,
+    "boot_deadline_seconds": 360,
+    "outcome": "Pending live disposable run",
+    "renderer": "SwiftShader without Vulkan",
+    "runner": "macos-26",
+    "stable_system_server_seconds": 10,
+    "vcpus": 2
+  },
+  "date_Asia_Jakarta": "2026-12-03",
+  "parent": {
+    "android": {
+      "archive_sha256": "022c4556eee1d8b8287482bcde021ce69ff432233317ff12abda848ac91bc6ae",
+      "artifact_id": 15726020136,
+      "cases": 405,
+      "domains": 2,
+      "legacy": "HOLD",
+      "raw_sha256": "9ccc2e8101babbc0970677bd2cb78dff034803d9bde6f104da8570e36450944e",
+      "verdict": "PASS disposable lab"
+    },
+    "archive_sha256": "57018af712ee0b20e771e57ad4527d049e7631bae917eb121956b3acaf0251b2",
+    "arm": {
+      "adb_online_second": 144,
+      "archive_sha256": "8d53775c7dfeb9e760ca8f109c95931cd3cf06aa95c57a15bf7a81260969bfe2",
+      "artifact_id": 15724148127,
+      "backend_selected": "HVF",
+      "crash_cause": "unknown",
+      "exit_approx_second": 175,
+      "job": 144280851691,
+      "raw_exit": "unavailable",
+      "verdict": "process exit before boot completion"
+    },
+    "attestation": "Original GitHub ZIP digests, independent raw job-log SHA-256 values, and pinned baseline verifier replay",
+    "commit": "9355574a80eba03b06ca466607208c306b186e9c",
+    "linux": {
+      "archive_sha256": "0459c2043dff4665dddd707b1d308dab56288206ec0d66d6220215513f4ab94a",
+      "artifact_id": 15724725265,
+      "live_traces": 2,
+      "raw_sha256": "efea30a09fa49ab0a5821c66708a7bc74c8b7c37044ffb721820f780c5185737",
+      "tests": 291,
+      "verdict": "PASS"
+    },
+    "run": 47114251017,
+    "tree": "11bf629a8c2dee3a87573e1b87794947a5e9ae9c",
+    "verified_git_blobs": 153
+  },
+  "production": "HOLD",
+  "release": "3.1.5",
+  "scope": "boot-diagnostic-only",
+  "verified_here": {
+    "diagnostic_unit_tests": 8,
+    "independent_review": "Checked effective profile, natural process exit and helper cleanup regressions.",
+    "linux": {
+      "complete_linux_gate": false,
+      "pending_or_failed": [
+        "ci/observe.py",
+        "ci/observe.py diagnose"
+      ],
+      "unit_tests_passed": 291,
+      "unit_tests_required": 291
+    },
+    "runtime": "1343d6f9820f64a5106d14e7c46204df9d3888d14dcbcb3d13f6e432cd63a7c5",
+    "unchanged": {
+      ".github/workflows/android-lane.yml": "4659d73a412c681cbd4aea7beff06e45c02f68b8ba9c3de1d9a120293c7ff55f",
+      ".github/workflows/finish.yml": "474efedb3dee53e0a253386fe5a916bc93b5d0ec1b616c2d4aaea4c0325ed547",
+      "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+      "ci/android_host.py": "ecfdfd2168381946675bc03324e84249884b56c6714b004da312ba2a70e07391",
+      "ci/arm_boot.py": "eec443a76ba0fd3fe8766dc05fd50ec38cbe51c251cd784992abc7c0d1568ecf",
+      "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+      "ci/commission.sh": "6c7ade03ecf39f6dd67428b1c666f931dedf06b6aa4b4f68d8bbc1dd2a8172d7",
+      "ci/native_phase.py": "975b127326fd3535f155323de1ef38619987d44664c7c472879ba29d3bdc7f1e",
+      "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+      "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+      "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+      "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+      "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+      "revision.py": "eaf5f09d09b17a9d75ffca544005dce8ea9db3e333b77ae02be7377008484c36",
+      "revision_release.py": "c14ca78f10d6ff0a579c0d857eba0a5502d57da31a65af386dfcf7f8b6b2d7f7",
+      "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+      "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+    },
+    "workflow_tests": 6
+  }
+}

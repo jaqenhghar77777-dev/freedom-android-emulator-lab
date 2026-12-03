@@ -106,7 +106,7 @@ class Publisher(unittest.TestCase):
         with self.assertRaisesRegex(pub.Halt,"source lab branch moved"):pub.submit(self.files,self.api)
         self.assertEqual(self.api.posts,[])
     def test_filtered_run_url(self):
-        r=dict(head_branch=pub.BRANCH,head_sha=self.api.base,path=".github/workflows/finish.yml",id=17,event="push")
+        r=dict(head_branch=pub.BRANCH,head_sha=self.api.base,path=pub.WORKFLOW,id=17,event="push")
         for obj in (dict(r,event="workflow_dispatch"),dict(r,path="other"),dict(r,head_sha="f"*40),dict(r,head_branch="main")):
             self.assertIsNone(pub.run_url(lambda *a:dict(workflow_runs=[obj]),self.api.base))
         self.assertEqual(pub.run_url(lambda *a:dict(workflow_runs=[r]),self.api.base),pub.RUNS+"/runs/17")
@@ -114,7 +114,7 @@ class Publisher(unittest.TestCase):
         self.assertEqual(pub.decode_http(b'HTTP/2.0 404 Not Found\r\nX: 1\r\n\r\n{}'),(404,b'{}'))
         with self.assertRaises(pub.Halt):pub.decode_http(b'error vaguely resembles a 404')
     def test_archive_path_and_manifest_attacks(self):
-        entries={"__main__.py":b"","phone.py":b"",".github/workflows/finish.yml":b"","ci/android_host.py":b""}
+        entries={"__main__.py":b"","phone.py":b"",".github/workflows/finish.yml":b"",pub.WORKFLOW:b"","ci/android_host.py":b""}
         entries["SHA256SUMS"]="".join(pub.digest(v)+"  "+n+"\n" for n,v in entries.items()).encode()
         def packed(files):
             buf=io.BytesIO()

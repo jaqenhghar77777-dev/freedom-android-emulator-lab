@@ -1,0 +1,67 @@
+{
+  "base": "9355574a80eba03b06ca466607208c306b186e9c",
+  "base_archive_sha256": "57018af712ee0b20e771e57ad4527d049e7631bae917eb121956b3acaf0251b2",
+  "changed": {
+    ".github/workflows/arm-compare.yml": {
+      "new": "309ee88218b3ca586dd79bfb64c6f72e1815a2268e6ba64c606c6a0c6d6186bf",
+      "old": null
+    },
+    "README.md": {
+      "new": "a11688657ea4fc61fd9fabc6daa16e9055e9f22b9818c6f76936fd7862b990a5",
+      "old": "a682e3a88917fd364bc71a4ff1a88608813613a7df6be427514e061a4391bd47"
+    },
+    "__main__.py": {
+      "new": "fbfa5b1b06305d95a7b5ef67719a1c9a6cb8e017c57f02267b2d99aa9075030b",
+      "old": "89c24bad62382e6f851cb20b86294b27c35b709cc7b5520bbf61a95f527b9407"
+    },
+    "ci/arm_compare.py": {
+      "new": "ff70711ac634793862ec7e0d541ee9024b1bef905283bca41d298fa95a5159b4",
+      "old": null
+    },
+    "ci/test_arm_compare.py": {
+      "new": "5f3a75e74ce341b6231c260f21427d3644bdf6bd1cecd35e3f424bb7a8f39d3e",
+      "old": null
+    },
+    "ci/test_publish.py": {
+      "new": "7dcbc24b24847f505b79662bdc47b0f1077f0a92b0c58c701b697aaa07307c19",
+      "old": "0f0c0e519e111036117bba283b8b2681cd3b0d0921940b2ed67a1cf2b13b34e5"
+    },
+    "ci/test_workflows.py": {
+      "new": "89e03f6e6fd226c306d76b87ff12a80566e237dadc37af8e1f841f2e934afe50",
+      "old": "cadb5f4742639e9c5dfad2543e3e0eac3594ba93ff14474dd934df5dc4ab7fbb"
+    },
+    "evidence/v314-ci/boot.jsonl": {
+      "new": "d0fc3cfbc1b044795090022086b7f5440660880e47925c0b3cdd3ba8490d7cbf",
+      "old": null
+    },
+    "evidence/v314-ci/kernel-tail.txt": {
+      "new": "4c3b83dc7dbe8ac522a3d0ea562fd89db9d729ee2d5012d8c02e7fcd75874712",
+      "old": null
+    },
+    "evidence/v314-ci/revision-android.json": {
+      "new": "9ccc2e8101babbc0970677bd2cb78dff034803d9bde6f104da8570e36450944e",
+      "old": null
+    },
+    "evidence/v314-ci/revision-linux.json": {
+      "new": "efea30a09fa49ab0a5821c66708a7bc74c8b7c37044ffb721820f780c5185737",
+      "old": null
+    },
+    "evidence/v315-code.patch": {
+      "new": "6afb1730cacd347d300dd3e1b7a3ad262fc586fb86b6e2d66d0e469c4f861f7e",
+      "old": null
+    },
+    "evidence/v315-diagnostic-tests.txt": {
+      "new": "987ac732e3a3feb0d9e2d7781c3cc3cfbde510db2a20521cc0bce3573cffef2c",
+      "old": null
+    },
+    "evidence/v315-linux.txt": {
+      "new": "3eed175118a157c5cfdce2902ed890a289704d57b11c50ac3cadea9f7a4a7ce2",
+      "old": null
+    },
+    "evidence/v315-status.json": {
+      "new": "520763bcef393179c69efed0c8a9145f65ece69ea36f6d336c48ce0abc77ba1d",
+      "old": null
+    }
+  },
+  "removed": []
+}
