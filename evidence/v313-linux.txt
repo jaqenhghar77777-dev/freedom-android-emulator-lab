@@ -1,0 +1,21 @@
+PASS test_finish.py required 91
+PASS test_native.py required 27
+PASS ci/test_harness.py required 29
+PASS ci/test_publish.py required 10
+PASS ci/release_checks.py required 13
+PASS ci/test_revision.py required 45
+PASS ci/test_revision_alias_host.py required 2
+PASS ci/test_trace.py required 6
+PASS ci/test_revision_release.py required 44
+PASS ci/test_collection.py required 20
+PASS ci/verify_evidence.py exit 0
+PASS ci/verify_revision_evidence.py exit 0
+PASS ci/tty_host.py exit 0
+PASS lab.py exit 0
+PASS ci/revision_lab.py demo exit 0
+PASS ci/revision_lab.py tty exit 0
+BLOCKED ci/observe.py exit 2
+{"status": "BLOCKED", "reason": "observer_exit_1: /usr/bin/strace: test_ptrace_get_syscall_info: PTRACE_TRACEME: Operation not permitted\n/usr/bin/strace: ptrace(PTRACE_TRACEME, ...): Operation not permitted\n/usr/bin/strace: PTRACE_SETOPTIONS: Operation not permitted\n/usr/bin/strace: cleanu", "row": 0, "trace_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "raw_bytes": 0, "raw_b64": "", "raw_complete": true}
+BLOCKED ci/observe.py diagnose exit 2
+{"status": "BLOCKED", "reason": "observer_exit_1: /usr/bin/strace: test_ptrace_get_syscall_info: PTRACE_TRACEME: Operation not permitted\n/usr/bin/strace: ptrace(PTRACE_TRACEME, ...): Operation not permitted\n/usr/bin/strace: PTRACE_SETOPTIONS: Operation not permitted\n/usr/bin/strace: cleanu", "row": 0, "trace_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "raw_bytes": 0, "raw_b64": "", "raw_complete": true}
+{"complete_linux_gate": false, "pending_or_failed": ["ci/observe.py", "ci/observe.py diagnose"], "unit_tests_passed": 287, "unit_tests_required": 287}

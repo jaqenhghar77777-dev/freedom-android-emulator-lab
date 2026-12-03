@@ -1,0 +1,71 @@
+{
+  "changed": {
+    ".github/workflows/android-lane.yml": {
+      "new": "08ffa8537b1779db0c6ababd8d82ff38c2a35305369ef7d632837fcbfb50045d",
+      "old": "12bb90afc71f41484ca4e747acbf876ab3eda77089d1313d54aa3b535759c7fd"
+    },
+    ".github/workflows/finish.yml": {
+      "new": "ed282127d8c76818530f79154c47844999d2c631b47147cecb2820d435a8f0c8",
+      "old": "87b1bdaedaa7dcb8470d1143b35df5e6f5ee71828ca738837bdca3fc9000a85d"
+    },
+    "README.md": {
+      "new": "4f15e2bf212f8eb1b0c335b75e8b515f7772b4367e70ac6a6939c416595d9e1a",
+      "old": "212ae43c66857943a5cd5ff5a0919f7351be8220a4917b6e11d4f560aa84bca9"
+    },
+    "__main__.py": {
+      "new": "a03f83df0a977a80d9449e97f1ea1dda4511d27bb08043366a1bd4409aa1d2f0",
+      "old": "1b3f0bf8b8692d4ca6b1fbee10074d6d76264e4cd64511606313bb8a9e5c82fd"
+    },
+    "ci/arm_boot.py": {
+      "new": "00d5707b3a7dd0d5108a64feb65feb52b6910492f766974cc5332bb197ecd0af",
+      "old": null
+    },
+    "ci/check_linux.py": {
+      "new": "483fc490c0daab33c8dd862177882658d595b07dd738ded675fba2bf12059049",
+      "old": "1798b1921d0ad432d0729e4c2ef401e2424bc1e0a677b04ab9d4219c45034540"
+    },
+    "ci/test_harness.py": {
+      "new": "ed2137b7e3e7474c0a992a0359c227ccd7b2302a25f7e376c5af454890547f59",
+      "old": "75241d6dba3f28884bc6ed527e6a56fec2c8aff1bf85c705ad85609545f49d90"
+    },
+    "ci/test_workflows.py": {
+      "new": "2e4e3cdbd22643463228f1097731f666ce02407b515f1612130d0b671444c8fc",
+      "old": "fcd70f7cfd2cee71053852f6577ddc862933ce0a422ca156bf27086d7169c901"
+    },
+    "evidence/v312-ci/arm-boot-excerpt.txt": {
+      "new": "87c397bb9a8eef3e09e625fc4d47c4d8cebaecc961318d79dcfa91cf8e58b0b3",
+      "old": null
+    },
+    "evidence/v312-ci/revision-android.json": {
+      "new": "c4e0dafe758e9982a6bcfba15ef73109e867bc9a6610dd19864ecaf542e898bb",
+      "old": null
+    },
+    "evidence/v312-ci/revision-linux.json": {
+      "new": "9a920c8c1e15affcddaeb248c6d661108af61053a27d8a2e54c6e14a64aff7d7",
+      "old": null
+    },
+    "evidence/v313-boot-tests.txt": {
+      "new": "e56176dc219d53434e0dff79a240470c6fda7f9d7a9867b78517210f3ceee395",
+      "old": null
+    },
+    "evidence/v313-code.patch": {
+      "new": "6742247d67be785025658eb5f1f8068100a9f2dfac474fa837e4133d76fbcbb4",
+      "old": null
+    },
+    "evidence/v313-linux.txt": {
+      "new": "e28cf9db0ac67dfa74d0f969191575ae328af0340b93d8702c9d5be4cec578f6",
+      "old": null
+    },
+    "evidence/v313-status.json": {
+      "new": "0e474c83b166e89e3f0c043bf027efe9ac70b16363771014ad925425aee4b1fe",
+      "old": null
+    },
+    "revision_release.py": {
+      "new": "6d1586df751e9d02efacb82ab91653fa818c5c399aa3f7bf257cb874d8e27441",
+      "old": "6bf4dcb4b2bb003a16ad77ce4bfa8889c2c02b764f8dbc75b33b978a3eb6cd59"
+    }
+  },
+  "parent": "d7fcfde07aeba8ecab1dbf8fa9f3c321b8312a0c",
+  "parent_archive_sha256": "97da78f38aaaa04b7e708553cdc8494d7003a3ef66040634635264a5e0385447",
+  "removed": []
+}

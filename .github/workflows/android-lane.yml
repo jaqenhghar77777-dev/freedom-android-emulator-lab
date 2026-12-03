@@ -48,26 +48,23 @@ jobs:
               echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
               sudo udevadm control --reload-rules
               sudo udevadm trigger --name-match=kvm
-              printf 'platform=35\nimage_api=35\ntag=google_apis\naccel=\n' >> "$GITHUB_OUTPUT"
+              printf 'platform=35\nimage_api=35\ntag=google_apis\n' >> "$GITHUB_OUTPUT"
               ;;
             macOS/ARM64/arm64-v8a/37)
               test "$(uname -m)" = arm64
-              sdk=$(command -v sdkmanager || true)
-              if [ -z "$sdk" ]; then
-                for tool in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
-                  if [ -x "$tool" ]; then sdk="$tool"; break; fi
-                done
-              fi
+              sdk=
+              for tool in "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+                if [ -x "$tool" ]; then sdk="$tool"; break; fi
+              done
               test -x "$sdk" || { echo 'Android SDK manager is unavailable on this host'; exit 1; }
               "$sdk" --list --channel=0 > "$RUNNER_TEMP/freedom-sdk-list"
               python3 -I -S -B ci/android_host.py select-arm-sdk < "$RUNNER_TEMP/freedom-sdk-list" | tee -a "$GITHUB_OUTPUT"
-              echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
-              echo 'accel=-accel off' >> "$GITHUB_OUTPUT"
-              echo 'Bounded full-system software emulation on the standard Apple Silicon runner'
+              printf 'sdk=%s\n' "$sdk" >> "$GITHUB_OUTPUT"
               ;;
             *) echo 'Unsupported host or requested guest'; exit 1 ;;
           esac
       - name: Boot the disposable guest and collect both domains across a reboot
+        if: inputs.abi == 'x86_64'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ steps.target.outputs.platform }}
@@ -75,10 +72,35 @@ jobs:
           target: ${{ steps.target.outputs.tag }}
           arch: ${{ inputs.abi }}
           profile: pixel_4
-          emulator-boot-timeout: ${{ inputs.abi == 'arm64-v8a' && '1200' || '360' }}
-          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim ${{ steps.target.outputs.accel }}
+          emulator-boot-timeout: '360'
+          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim
           disable-animations: true
           script: bash ci/commission.sh collect-lab
+      - name: Cold-boot the ARM64 guest with a wall-clock deadline
+        if: inputs.abi == 'arm64-v8a'
+        env:
+          SDK: ${{ steps.target.outputs.sdk }}
+          IMAGE_API: ${{ steps.target.outputs.image_api }}
+          IMAGE_TAG: ${{ steps.target.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          avd_home=$(mktemp -d "$RUNNER_TEMP/freedom-avd.XXXXXX")
+          trap 'rm -rf -- "$avd_home"' EXIT
+          export ANDROID_AVD_HOME="$avd_home"
+          package="system-images;android-$IMAGE_API;$IMAGE_TAG;arm64-v8a"
+          bash -c 'yes | "$1" --licenses >/dev/null' bash "$SDK"
+          "$SDK" --install --channel=0 platform-tools emulator "$package"
+          printf 'no\n' | "${SDK%/*}/avdmanager" create avd -n freedom-arm -k "$package" -d pixel_4
+          python3 -I -S -B ci/arm_boot.py
+      - name: Preserve ARM64 boot milestones even when guest tests never start
+        if: ${{ always() && hashFiles('arm-boot-diagnostics/boot.jsonl') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: arm-boot-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: arm-boot-diagnostics/
+          if-no-files-found: error
+          retention-days: 7
       - name: Retain the independently measured legacy verdict
         id: legacy
         shell: bash

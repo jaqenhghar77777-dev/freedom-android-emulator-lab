@@ -1,0 +1,11 @@
+GitHub run 47053791565, ARM collect job 144072007903
+ADB sys.boot_completed polls: 601. Offline replies: 84.
+Selected lines from the actual GitHub job log:
+2026-12-03T06:55:42.3534560Z Image: macos-26-arm64
+2026-12-03T06:55:51.6455550Z platform=37.0
+2026-12-03T06:55:51.6460280Z image_api=37.0
+2026-12-03T06:57:09.2347840Z INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+2026-12-03T06:57:10.2360230Z WARNING      | arm64-v8a emulation may not work without hardware acceleration!
+2026-12-03T06:57:10.2361190Z WARNING      | hvf is not enabled on this aarch64 host.
+2026-12-03T06:57:12.3502300Z INFO         | setDisplayActiveConfig: id:0, 1080x2280
+2026-12-03T07:43:53.2504430Z ##[error]Timeout waiting for emulator to boot.

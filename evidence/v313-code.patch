@@ -1,0 +1,535 @@
+--- a/.github/workflows/android-lane.yml
++++ b/.github/workflows/android-lane.yml
+@@ -48,26 +48,23 @@
+               echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+               sudo udevadm control --reload-rules
+               sudo udevadm trigger --name-match=kvm
+-              printf 'platform=35\nimage_api=35\ntag=google_apis\naccel=\n' >> "$GITHUB_OUTPUT"
++              printf 'platform=35\nimage_api=35\ntag=google_apis\n' >> "$GITHUB_OUTPUT"
+               ;;
+             macOS/ARM64/arm64-v8a/37)
+               test "$(uname -m)" = arm64
+-              sdk=$(command -v sdkmanager || true)
+-              if [ -z "$sdk" ]; then
+-                for tool in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+-                  if [ -x "$tool" ]; then sdk="$tool"; break; fi
+-                done
+-              fi
++              sdk=
++              for tool in "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
++                if [ -x "$tool" ]; then sdk="$tool"; break; fi
++              done
+               test -x "$sdk" || { echo 'Android SDK manager is unavailable on this host'; exit 1; }
+               "$sdk" --list --channel=0 > "$RUNNER_TEMP/freedom-sdk-list"
+               python3 -I -S -B ci/android_host.py select-arm-sdk < "$RUNNER_TEMP/freedom-sdk-list" | tee -a "$GITHUB_OUTPUT"
+-              echo 'ANDROID_I_WANT_MY_TCG=yes' >> "$GITHUB_ENV"
+-              echo 'accel=-accel off' >> "$GITHUB_OUTPUT"
+-              echo 'Bounded full-system software emulation on the standard Apple Silicon runner'
++              printf 'sdk=%s\n' "$sdk" >> "$GITHUB_OUTPUT"
+               ;;
+             *) echo 'Unsupported host or requested guest'; exit 1 ;;
+           esac
+       - name: Boot the disposable guest and collect both domains across a reboot
++        if: inputs.abi == 'x86_64'
+         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+         with:
+           api-level: ${{ steps.target.outputs.platform }}
+@@ -75,10 +72,35 @@
+           target: ${{ steps.target.outputs.tag }}
+           arch: ${{ inputs.abi }}
+           profile: pixel_4
+-          emulator-boot-timeout: ${{ inputs.abi == 'arm64-v8a' && '1200' || '360' }}
+-          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim ${{ steps.target.outputs.accel }}
++          emulator-boot-timeout: '360'
++          emulator-options: -no-window -no-audio -no-snapshot -gpu swiftshader_indirect -no-boot-anim
+           disable-animations: true
+           script: bash ci/commission.sh collect-lab
++      - name: Cold-boot the ARM64 guest with a wall-clock deadline
++        if: inputs.abi == 'arm64-v8a'
++        env:
++          SDK: ${{ steps.target.outputs.sdk }}
++          IMAGE_API: ${{ steps.target.outputs.image_api }}
++          IMAGE_TAG: ${{ steps.target.outputs.tag }}
++        shell: bash
++        run: |
++          set -euo pipefail
++          avd_home=$(mktemp -d "$RUNNER_TEMP/freedom-avd.XXXXXX")
++          trap 'rm -rf -- "$avd_home"' EXIT
++          export ANDROID_AVD_HOME="$avd_home"
++          package="system-images;android-$IMAGE_API;$IMAGE_TAG;arm64-v8a"
++          bash -c 'yes | "$1" --licenses >/dev/null' bash "$SDK"
++          "$SDK" --install --channel=0 platform-tools emulator "$package"
++          printf 'no\n' | "${SDK%/*}/avdmanager" create avd -n freedom-arm -k "$package" -d pixel_4
++          python3 -I -S -B ci/arm_boot.py
++      - name: Preserve ARM64 boot milestones even when guest tests never start
++        if: ${{ always() && hashFiles('arm-boot-diagnostics/boot.jsonl') != '' }}
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: arm-boot-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
++          path: arm-boot-diagnostics/
++          if-no-files-found: error
++          retention-days: 7
+       - name: Retain the independently measured legacy verdict
+         id: legacy
+         shell: bash
+--- a/.github/workflows/finish.yml
++++ b/.github/workflows/finish.yml
+@@ -1,7 +1,7 @@
+-name: FREEDOM native Android lab 3.1.2
++name: FREEDOM native Android lab 3.1.3
+ on:
+   push:
+-    branches: [freedom-revisions-v312]
++    branches: [freedom-revisions-v313]
+ permissions:
+   contents: read
+ 
+--- a/README.md
++++ b/README.md
+@@ -1,22 +1,30 @@
+-# FREEDOM Native v3.1.2
++# FREEDOM Native v3.1.3
+ 
+-This release adds enforcement measurements for the disposable Android lab. It keeps the production Termux worker’s direct enforcement check and its current installation requirements. No phone experiment is part of this release.
++This release changes ARM64 lab provisioning and boot diagnosis. The phone worker, Bridge, lab phase verifier and production installation gates retain their prior behavior.
+ 
+ ## Publish the disposable lab run
+ 
+-Save `FREEDOM_Native_v3_1_2.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
++Save `FREEDOM_Native_v3_1_3.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
+ 
+ ```sh
+-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_2.zip publish
++python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_3.zip publish
+ ```
+ 
+-The publisher verifies the archive, pins the v3.1.1 parent, checks the entire uploaded tree and creates `freedom-revisions-v312` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
++The publisher verifies the archive, pins the v3.1.2 parent, checks the entire uploaded tree and creates `freedom-revisions-v313` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
+ 
+ Linux, x86-64 API 35 and ARM64 API 37 start independently. An x86 failure leaves ARM evidence collection available. The ARM job still requires a supported host and stable image and may report an infrastructure hold. The **android-lab** job requires both independent verifiers and Linux to pass, and records the three raw dossier digests. The legacy in-place verdict has its own job. Keep both Android artifacts even when the run is red.
+ 
+-## What changed
++## ARM64 boot
+ 
+-Run 47038188105 confirms the original fix. The old Linux verifier accepted 270 tests and both live checker traces, and the x86 dossier retained four authentic same-session guest errors. The ADB shell recorded `Enforcing` before and after the 1 → 2 reboot. Both `runas_app` and `untrusted_app_27` received a permission denial from `/system/bin/getenforce`. The Android framework API uses the same underlying kernel read. The run’s GitHub archive digests and job-log JSON hashes match Luna’s retained bytes. [Original Actions run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47038188105) · [Android framework implementation](https://android.googlesource.com/platform/frameworks/base/+/android-15.0.0_r14/core/jni/android_os_SELinux.cpp)
++Run 47053791565 passed the original Linux and x86 lab verifiers. The x86 emulator demonstrated both application domains, one approval per synthetic exercise, 405/405 cases, checker tracing, physical emulator reboot and sealed report recovery. The legacy alias fixture was denied. The ARM job selected the stable 37.0 Google APIs ARM64 image and exercised ADB, but Android never reported a completed boot. No ARM guest qualification code ran. The emulator reported that HVF was unavailable. GitHub documents the lack of nested virtualization on its Apple Silicon runners. [Original run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47053791565) · [GitHub runner limits](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
++
++The previous action based its timeout on a retry count with a delay between calls. ADB calls themselves extended the 20-minute setting to nearly 47 minutes. The new launcher owns one fixed local emulator and an isolated fresh AVD directory. It uses HVF only when the official emulator’s probe confirms it. The software experiment keeps the stable ARM64 API 37 image and changes the rendering configuration to a 480 × 800 display using SwiftShader with Vulkan disabled. This is a targeted attempt to reduce boot overhead and eliminate one graphics dependency. The prior logs do not identify the first guest component that stalled. [Android emulator troubleshooting](https://developer.android.com/studio/run/emulator-troubleshooting)
++
++A 900-second monotonic budget covers the boot polling, including ADB command time. A responsive transport alone is insufficient. The guest must report `sys.boot_completed=1`, have package and window services, and return the expected API, ABI, emulator indicator, non-root shell UID and positive SELinux reading. Only then does the existing two-domain harness begin. The launcher captures boot transitions and a bounded filtered kernel excerpt. The separate `arm-boot-diagnostics-*` artifact can be available even when the guest verifier skips. It carries no qualification verdict. A successful native ARM64 dossier still requires the same independently verified native evidence as before.
++
++If the bounded software boot fails, use its first missing milestone and kernel excerpt to distinguish a kernel failure from an Android framework stall. A genuine ARM64 guest boot is a prerequisite. GitHub’s lack of ARM hardware acceleration and the lack of suitable local lab hardware remain material constraints. The tests on the local Linux host simulate the boot boundary.
++
++## Enforcement and commissioning
+ 
+ The fixed host collector uses the single local emulator serial already authorized by the CI harness. The non-root ADB shell measures its UID, SELinux domain, real kernel boot ID, boot count and `getenforce` immediately before launching each phase and immediately after retrieving its canonical sealed evidence. Both samples must report `Enforcing` in the `shell` domain and must agree. The independent verifier checks each phase SHA-256, the exact session and phase, one emulator serial, both independently reported kernel boot IDs and their matching external boot counts. It also checks the Git commit, immutable artifact ID and exact dossier SHA-256. These are two authoritative point-in-time readings per phase. The disposable runner, guest system image and its ADB shell are trusted. No step changes policy or SELinux mode.
+ 
+@@ -28,14 +36,14 @@
+ 
+ | Check | Result |
+ | --- | --- |
+-| Historical Linux v3.1.1 CI | 270/270, two live checker observations and a valid Linux dossier |
+-| Historical Android v3.1.1 CI | x86 stage A and reboot recorded. Four native SELinux reading failures. Legacy link fixture denied. ARM skipped. |
+-| Current unprivileged Linux | 280/280 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
++| Historical Linux v3.1.2 CI | 280/280, two live checker observations and a valid Linux dossier |
++| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both domains. Legacy link fixture denied. ARM boot timed out before guest tests. |
++| Current unprivileged Linux | 287/287 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
+ | Current synthetic repair | One PTY approval. Bounded local search through the fixture transport. The committed source passed 5/5 examples and 405/405 inputs. Verifier confirmed the inode identity and byte-identical sealed delivery. |
+ | Current Android lab | x86 and ARM64 tests, traces, post-reboot recovery, and lab verdict await the new CI run. |
+ | Phone and live provider | Physical commissioning remains on hold. New live free-model proposal and scheduled phone delivery remain unverified. |
+ 
+-`evidence/v311-ci/` contains the two original raw GitHub dossiers. `evidence/v312-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
++`evidence/v312-ci/` contains the original x86 and Linux dossiers and the ARM boot excerpt. `evidence/v313-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
+ 
+ ## Reproduce on disposable Linux
+ 
+--- a/__main__.py
++++ b/__main__.py
+@@ -10,10 +10,10 @@
+ import zipfile
+ 
+ REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
+-BASE="2bfd00d45b966405406b871305c80f1622846df8"
+-SOURCE="freedom-revisions-v311"
+-BRANCH="freedom-revisions-v312"
+-TITLE="FREEDOM 3.1.2 native Android lab observation"
++BASE="d7fcfde07aeba8ecab1dbf8fa9f3c321b8312a0c"
++SOURCE="freedom-revisions-v312"
++BRANCH="freedom-revisions-v313"
++TITLE="FREEDOM 3.1.3 bounded ARM64 boot qualification"
+ ROOT="repos/"+REPO
+ RUNS="https://github.com/"+REPO+"/actions"
+ class Halt(Exception):pass
+--- /dev/null
++++ b/ci/arm_boot.py
+@@ -0,0 +1,220 @@
++"""Boot one disposable API 37 ARM64 guest and retain startup evidence."""
++import json
++import os
++from pathlib import Path
++import platform
++import re
++import signal
++import subprocess
++import sys
++import tempfile
++import time
++
++ROOT = Path(__file__).resolve().parents[1]
++REPO = "jaqenhghar77777-dev/freedom-android-emulator-lab"
++PORT = "5554"
++SERIAL = "emulator-" + PORT
++BOOT_SECONDS = 900
++
++
++class Hold(Exception):
++    pass
++
++
++def capture(argv, env, timeout=12):
++    return subprocess.run(argv, env=env, stdin=subprocess.DEVNULL, capture_output=True,
++                          text=True, errors="replace", timeout=timeout, check=False)
++
++
++def boot_options(accelerator):
++    return ["-port", PORT, "-avd", "freedom-arm", "-accel", accelerator,
++            "-no-snapshot", "-no-window", "-no-audio", "-no-boot-anim", "-no-metrics",
++            "-gpu", "swiftshader", "-feature", "-Vulkan", "-show-kernel"]
++
++
++def configure_display(config):
++    # A real-sized logical display keeps Android's window and Termux UI
++    # usable while reducing the number of pixels rendered in software.
++    settings = {"hw.lcd.width":"480", "hw.lcd.height":"800", "hw.lcd.density":"200",
++                "skin.name":"480x800", "skin.path":"_no_skin", "skin.dynamic":"yes"}
++    original = config.read_text(encoding="utf-8").splitlines()
++    retained = [line for line in original if line.partition("=")[0].strip() not in settings]
++    rendered = retained + [f"{key}={value}" for key,value in settings.items()]
++    config.write_text("\n".join(rendered)+"\n",encoding="utf-8")
++
++
++def hypervisor(result):
++    lines = result.stdout.strip().splitlines()
++    return (result.returncode == 0 and len(lines) == 4 and lines[:2] == ["accel:", "0"]
++            and "Hypervisor.Framework" in lines[2] and lines[3] == "accel")
++
++
++def await_boot(adb, child_status, report, *, seconds=BOOT_SECONDS, now=time.monotonic, pause=time.sleep):
++    start = now()
++    deadline = start + seconds
++    previous = None
++    while now() < deadline:
++        if child_status() is not None:
++            raise Hold("emulator_process_exited_before_boot")
++        state = {}
++        for key, args in (
++            ("transport", ("get-state",)),
++            ("boot_completed", ("shell", "getprop", "sys.boot_completed")),
++            ("package", ("shell", "service", "check", "package")),
++            ("window", ("shell", "service", "check", "window")),
++        ):
++            if key != "transport" and state["transport"] != "device":
++                break
++            left = deadline - now()
++            if left <= 0:
++                raise Hold("boot_deadline_exceeded")
++            try:
++                result = adb(*args, timeout=min(6, left))
++                state[key] = result.stdout.strip()[:100] if result.returncode == 0 else "unavailable"
++            except subprocess.TimeoutExpired:
++                state[key] = "command_timeout"
++        if state != previous:
++            report(dict(state, elapsed_seconds=int(now()-start)))
++            previous = state
++        if (now() < deadline and state == {"transport":"device", "boot_completed":"1",
++                                         "package":"Service package: found", "window":"Service window: found"}):
++            return
++        pause(max(0, min(3, deadline-now())))
++    raise Hold("boot_deadline_exceeded")
++
++
++def confirm_target(adb):
++    checks = (
++        (("shell","getprop","ro.kernel.qemu"), "1"),
++        (("shell","getprop","ro.product.cpu.abi"), "arm64-v8a"),
++        (("shell","getprop","ro.build.version.sdk"), "37"),
++        (("shell","/system/bin/id","-u"), "2000"),
++        (("shell","/system/bin/getenforce"), "Enforcing"),
++    )
++    for args, expected in checks:
++        result = adb(*args, timeout=10)
++        if result.returncode or result.stdout.strip() != expected:
++            raise Hold("wrong_or_unverified_android_target")
++
++
++def stop_process(process):
++    if process.poll() is None:
++        try:
++            os.killpg(process.pid,signal.SIGTERM)
++        except ProcessLookupError:
++            pass
++    try:
++        process.wait(timeout=8)
++    except subprocess.TimeoutExpired:
++        try:
++            os.killpg(process.pid,signal.SIGKILL)
++        except ProcessLookupError:
++            pass
++        process.wait(timeout=8)
++
++
++def boot_excerpt(rows):
++    keep = re.compile(r"kernel panic|Linux version|boot_progress|init:|zygote|SurfaceFlinger|"
++                      r"SystemServer|CANNOT LINK EXECUTABLE|FATAL EXCEPTION|HVF|TCG",re.I)
++    exclude = re.compile(r"pubkey|password|token|credential|private.key|auth.*key",re.I)
++    return "\n".join(line[:300] for line in rows[-300:] if keep.search(line) and not exclude.search(line))[-8192:]
++
++
++def safe_tail(path, size=32768):
++    with path.open("rb") as stream:
++        stream.seek(max(0, path.stat().st_size-size))
++        rows = stream.read(size).decode("utf-8","replace").splitlines()
++    return boot_excerpt(rows)
++
++
++def guest_excerpt(adb):
++    try:
++        emulator = adb("shell","getprop","ro.kernel.qemu",timeout=4)
++        if emulator.returncode or emulator.stdout.strip() != "1":
++            return ""
++        events = adb("logcat","-b","events","-b","crash","-d","-t","300",timeout=6)
++        return boot_excerpt(events.stdout.splitlines()) if events.returncode == 0 else ""
++    except (OSError,subprocess.TimeoutExpired):
++        return ""
++
++
++def main():
++    expected = {"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":REPO,"FREEDOM_EXPECT_ABI":"arm64-v8a",
++                "FREEDOM_EXPECT_API":"37","RUNNER_ARCH":"ARM64","RUNNER_OS":"macOS"}
++    if any(os.environ.get(name) != value for name, value in expected.items()) or platform.machine() != "arm64":
++        raise Hold("fixed_public_apple_silicon_lab_required")
++    if sys.argv[1:] != []:
++        raise Hold("unexpected_launcher_arguments")
++    image_api = os.environ.get("IMAGE_API","")
++    image_tag = os.environ.get("IMAGE_TAG","")
++    if image_api not in ("37","37.0","37.1","37.2") or image_tag not in ("google_apis","google_apis_ps16k"):
++        raise Hold("unchecked_android_image")
++    sdk = Path(os.environ["ANDROID_HOME"]).resolve(strict=True)
++    runner = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
++    avd_home = Path(os.environ["ANDROID_AVD_HOME"]).resolve(strict=True)
++    if avd_home.parent != runner or not re.fullmatch(r"freedom-avd\.[A-Za-z0-9]+",avd_home.name):
++        raise Hold("fresh_private_avd_required")
++    configure_display(avd_home/"freedom-arm.avd"/"config.ini")
++    adb_path = str(sdk/"platform-tools/adb")
++    emulator = str(sdk/"emulator/emulator")
++    diagnostics = ROOT/"arm-boot-diagnostics"
++    diagnostics.mkdir(mode=0o700)
++    with ((diagnostics/"boot.jsonl").open("x",encoding="utf-8") as evidence,
++          tempfile.TemporaryDirectory(dir=runner,prefix="freedom-arm-") as temp):
++        def report(row):
++            print(json.dumps(row,sort_keys=True),file=evidence,flush=True)
++            print("FREEDOM_ARM_BOOT "+json.dumps(row,sort_keys=True),flush=True)
++
++        env = dict(os.environ)
++        env.pop("ADB_SERVER_SOCKET",None)
++        env.pop("ANDROID_ADB_SERVER_ADDRESS",None)
++        env.pop("ANDROID_ADB_SERVER_PORT",None)
++        env["ANDROID_SERIAL"]=SERIAL
++        env["PATH"]=str(sdk/"platform-tools")+os.pathsep+os.environ["PATH"]
++
++        def adb(*args, timeout=12):
++            return capture([adb_path,"-s",SERIAL,*args],env,timeout)
++
++        def interrupt(_signum, _frame):
++            raise Hold("runner_interrupted")
++
++        signal.signal(signal.SIGTERM,interrupt)
++        log = Path(temp)/"emulator.log"
++        proc = None
++        try:
++            devices = capture([adb_path,"devices"],env)
++            if devices.returncode or devices.stdout.strip().splitlines() != ["List of devices attached"]:
++                raise Hold("adb_server_has_existing_devices")
++            probe = capture([emulator,"-accel-check"],env)
++            accelerated = hypervisor(probe)
++            if accelerated:
++                env.pop("ANDROID_I_WANT_MY_TCG",None)
++            else:
++                env["ANDROID_I_WANT_MY_TCG"]="yes"
++            report({"backend":"hvf" if accelerated else "tcg", "boot_seconds":BOOT_SECONDS,
++                    "image_api":image_api, "image_tag":image_tag,"gpu":"swiftshader","vulkan":False})
++            with log.open("xb",buffering=0) as output:
++                proc = subprocess.Popen([emulator,*boot_options("on" if accelerated else "off")],cwd=temp,env=env,
++                                        stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
++                await_boot(adb,proc.poll,report)
++                confirm_target(adb)
++                report({"status":"BOOTED","abi":"arm64-v8a","api":"37","serial":SERIAL})
++                return subprocess.run(["/bin/bash","ci/commission.sh","collect-lab"],cwd=ROOT,
++                                      stdin=subprocess.DEVNULL,env=env,check=False).returncode
++        except (Hold,OSError,subprocess.TimeoutExpired) as exc:
++            report({"status":"BLOCKED","reason":str(exc)[:200]})
++            if proc is not None and proc.poll() is None:
++                (diagnostics/"guest-boot-tail.txt").write_text(guest_excerpt(adb),encoding="utf-8")
++            return 2
++        finally:
++            if proc is not None:
++                stop_process(proc)
++            if log.exists():
++                (diagnostics/"kernel-tail.txt").write_text(safe_tail(log),encoding="utf-8")
++
++
++if __name__ == "__main__":
++    try:
++        sys.exit(main())
++    except (Hold, OSError, KeyError) as exc:
++        sys.exit("ARM64 lab held: "+str(exc))
+--- a/ci/check_linux.py
++++ b/ci/check_linux.py
+@@ -10,7 +10,7 @@
+ SUITES = {
+     "test_finish.py": 91,
+     "test_native.py": 27,
+-    "ci/test_harness.py": 22,
++    "ci/test_harness.py": 29,
+     "ci/test_publish.py": 10,
+     "ci/release_checks.py": 13,
+     "ci/test_revision.py": 45,
+--- a/ci/test_harness.py
++++ b/ci/test_harness.py
+@@ -12,10 +12,100 @@
+ 
+ sys.path.insert(0,str(Path(__file__).resolve().parent))
+ import android_host as host
++import arm_boot
+ import native_phase as app
+ import reboot_probe
+ 
+ class Harness(unittest.TestCase):
++    def test_arm_acceleration_requires_successful_hvf_probe(self):
++        good="accel:\n0\nHypervisor.Framework OS X Version 26.0\naccel\n"
++        self.assertTrue(arm_boot.hypervisor(subprocess.CompletedProcess([],0,good)))
++        for code,output in ((1,good),(0,good.replace("\n0\n","\n35\n")),
++                            (0,good.replace("Hypervisor.Framework","KVM")), (0,""),(0,good+"noise")):
++            self.assertFalse(arm_boot.hypervisor(subprocess.CompletedProcess([],code,output)))
++        options=arm_boot.boot_options("on")
++        self.assertEqual(options[:6],["-port","5554","-avd","freedom-arm","-accel","on"])
++        self.assertIn("-no-snapshot",options)
++        self.assertIn("-show-kernel",options)
++        with tempfile.TemporaryDirectory() as tmp:
++            path=Path(tmp)/"config.ini"
++            path.write_text("image.sysdir.1=official\nhw.lcd.width = 1080\nskin.path=old\n")
++            arm_boot.configure_display(path)
++            value=path.read_text()
++            self.assertIn("image.sysdir.1=official\n",value)
++            self.assertNotIn("1080",value)
++            self.assertIn("hw.lcd.width=480\nhw.lcd.height=800\nhw.lcd.density=200\n",value)
++
++    def test_arm_adbd_is_not_framework_boot(self):
++        clock=[0]
++        evidence=[]
++        def adb(*args,timeout):
++            self.assertGreater(timeout,0)
++            if args==("get-state",):
++                return subprocess.CompletedProcess([],0,"device\n")
++            values={"sys.boot_completed":"1\n","package":"Service package: not found\n","window":"Service window: found\n"}
++            return subprocess.CompletedProcess([],0,values[args[-1]])
++        with self.assertRaisesRegex(arm_boot.Hold,"boot_deadline_exceeded"):
++            arm_boot.await_boot(adb,lambda:None,evidence.append,seconds=9,now=lambda:clock[0],
++                                pause=lambda n:clock.__setitem__(0,clock[0]+n))
++        self.assertEqual(clock[0],9)
++        self.assertEqual(evidence,[dict(transport="device",boot_completed="1",package="Service package: not found",
++                                        window="Service window: found",elapsed_seconds=0)])
++
++    def test_arm_command_time_consumes_boot_budget(self):
++        clock=[0]
++        calls=[]
++        def adb(*args,timeout):
++            calls.append(timeout)
++            clock[0]+=timeout
++            raise subprocess.TimeoutExpired(args,timeout)
++        with self.assertRaisesRegex(arm_boot.Hold,"boot_deadline_exceeded"):
++            arm_boot.await_boot(adb,lambda:None,lambda _row:None,seconds=10,now=lambda:clock[0],
++                                pause=lambda n:clock.__setitem__(0,clock[0]+n))
++        self.assertEqual(calls,[6,1])
++        self.assertEqual(clock[0],10)
++
++    def test_arm_process_exit_stops_before_adb(self):
++        adb=mock.Mock()
++        with self.assertRaisesRegex(arm_boot.Hold,"emulator_process_exited"):
++            arm_boot.await_boot(adb,lambda:1,mock.Mock(),seconds=9)
++        adb.assert_not_called()
++
++    def test_arm_boot_requires_both_framework_services_and_reports_transition(self):
++        clock=[0]
++        data=[]
++        def adb(*args,timeout):
++            if args==("get-state",):
++                return subprocess.CompletedProcess([],0,"offline" if clock[0]==0 else "device")
++            values={"sys.boot_completed":"1","package":"Service package: found","window":"Service window: found"}
++            return subprocess.CompletedProcess([],0,values[args[-1]])
++        arm_boot.await_boot(adb,lambda:None,data.append,seconds=9,now=lambda:clock[0],
++                            pause=lambda n:clock.__setitem__(0,clock[0]+n))
++        self.assertEqual([x["transport"] for x in data],["offline","device"])
++        self.assertEqual(clock[0],3)
++
++    def test_arm_target_checks_refuse_physical_x86_old_api_and_permissive_guests(self):
++        values=["1","arm64-v8a","37","2000","Enforcing"]
++        def process(values):
++            return mock.Mock(side_effect=[subprocess.CompletedProcess([],0,value) for value in values])
++        arm_boot.confirm_target(process(values))
++        for index,bad in enumerate(("0","x86_64","35","0","Permissive")):
++            results=values[:];results[index]=bad
++            with self.subTest(bad=bad),self.assertRaisesRegex(arm_boot.Hold,"unverified_android_target"):
++                arm_boot.confirm_target(process(results))
++
++    def test_arm_diagnostic_output_filters_unneeded_and_key_lines(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            path=Path(tmp)/"boot.log"
++            path.write_text("x"*40000+"\nignored detail\ninit: stage2\nzygote: adb pubkey test-data\nTCG started\n")
++            self.assertEqual(arm_boot.safe_tail(path),"init: stage2\nTCG started")
++        adb=mock.Mock(side_effect=[subprocess.CompletedProcess([],0,"1"),
++                                  subprocess.CompletedProcess([],0,"boot_progress_start\ncredential discarded\n")])
++        self.assertEqual(arm_boot.guest_excerpt(adb),"boot_progress_start")
++        unrelated=mock.Mock(return_value=subprocess.CompletedProcess([],0,"0"))
++        self.assertEqual(arm_boot.guest_excerpt(unrelated),"")
++        unrelated.assert_called_once()
++
+     def test_sdk_catalog_selects_native_stable_api37(self):
+         catalog="platforms;android-37 | stable platform\nsystem-images;android-37.0;google_apis_ps16k;arm64-v8a | stable image\n"
+         record=host.arm_packages(catalog)
+--- a/ci/test_workflows.py
++++ b/ci/test_workflows.py
+@@ -60,6 +60,13 @@
+         self.assertNotIn("revision=pass",check["run"])
+         launch=next(step for step in collector["steps"] if step.get("uses","").startswith("reactivecircus/"))
+         self.assertEqual(launch["with"]["script"],"bash ci/commission.sh collect-lab")
++        self.assertEqual(launch["if"],"inputs.abi == 'x86_64'")
++        arm=next(step for step in collector["steps"] if "ci/arm_boot.py" in step.get("run",""))
++        self.assertEqual(arm["if"],"inputs.abi == 'arm64-v8a'")
++        self.assertIn('system-images;android-$IMAGE_API;$IMAGE_TAG;arm64-v8a',arm["run"])
++        diagnostics=next(step for step in collector["steps"] if step.get("with",{}).get("path")=="arm-boot-diagnostics/")
++        self.assertIn("always()",diagnostics["if"])
++        self.assertEqual(collector["outputs"]["artifact_id"],"${{ steps.upload.outputs.artifact-id }}")
+ 
+     def test_actions_are_pinned_and_bash_steps_parse(self):
+         for config in (MAIN, LANE):
+--- a/revision_release.py
++++ b/revision_release.py
+@@ -21,7 +21,7 @@
+ 
+ SCHEMA="freedom-create-only-evidence-3"
+ EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
+-          "harness":22,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
++          "harness":29,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
+ PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
+         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
+         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
+@@ -29,7 +29,7 @@
+         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
+         ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
+         "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json",
+-        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json")
++        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json","ci/arm_boot.py")
+ def proof_hash():
+     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
+ def header(kind,commit):

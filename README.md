@@ -1,22 +1,30 @@
-# FREEDOM Native v3.1.2
+# FREEDOM Native v3.1.3
 
-This release adds enforcement measurements for the disposable Android lab. It keeps the production Termux worker’s direct enforcement check and its current installation requirements. No phone experiment is part of this release.
+This release changes ARM64 lab provisioning and boot diagnosis. The phone worker, Bridge, lab phase verifier and production installation gates retain their prior behavior.
 
 ## Publish the disposable lab run
 
-Save `FREEDOM_Native_v3_1_2.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
+Save `FREEDOM_Native_v3_1_3.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
 
 ```sh
-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_2.zip publish
+python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_3.zip publish
 ```
 
-The publisher verifies the archive, pins the v3.1.1 parent, checks the entire uploaded tree and creates `freedom-revisions-v312` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
+The publisher verifies the archive, pins the v3.1.2 parent, checks the entire uploaded tree and creates `freedom-revisions-v313` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
 
 Linux, x86-64 API 35 and ARM64 API 37 start independently. An x86 failure leaves ARM evidence collection available. The ARM job still requires a supported host and stable image and may report an infrastructure hold. The **android-lab** job requires both independent verifiers and Linux to pass, and records the three raw dossier digests. The legacy in-place verdict has its own job. Keep both Android artifacts even when the run is red.
 
-## What changed
+## ARM64 boot
 
-Run 47038188105 confirms the original fix. The old Linux verifier accepted 270 tests and both live checker traces, and the x86 dossier retained four authentic same-session guest errors. The ADB shell recorded `Enforcing` before and after the 1 → 2 reboot. Both `runas_app` and `untrusted_app_27` received a permission denial from `/system/bin/getenforce`. The Android framework API uses the same underlying kernel read. The run’s GitHub archive digests and job-log JSON hashes match Luna’s retained bytes. [Original Actions run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47038188105) · [Android framework implementation](https://android.googlesource.com/platform/frameworks/base/+/android-15.0.0_r14/core/jni/android_os_SELinux.cpp)
+Run 47053791565 passed the original Linux and x86 lab verifiers. The x86 emulator demonstrated both application domains, one approval per synthetic exercise, 405/405 cases, checker tracing, physical emulator reboot and sealed report recovery. The legacy alias fixture was denied. The ARM job selected the stable 37.0 Google APIs ARM64 image and exercised ADB, but Android never reported a completed boot. No ARM guest qualification code ran. The emulator reported that HVF was unavailable. GitHub documents the lack of nested virtualization on its Apple Silicon runners. [Original run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47053791565) · [GitHub runner limits](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
+
+The previous action based its timeout on a retry count with a delay between calls. ADB calls themselves extended the 20-minute setting to nearly 47 minutes. The new launcher owns one fixed local emulator and an isolated fresh AVD directory. It uses HVF only when the official emulator’s probe confirms it. The software experiment keeps the stable ARM64 API 37 image and changes the rendering configuration to a 480 × 800 display using SwiftShader with Vulkan disabled. This is a targeted attempt to reduce boot overhead and eliminate one graphics dependency. The prior logs do not identify the first guest component that stalled. [Android emulator troubleshooting](https://developer.android.com/studio/run/emulator-troubleshooting)
+
+A 900-second monotonic budget covers the boot polling, including ADB command time. A responsive transport alone is insufficient. The guest must report `sys.boot_completed=1`, have package and window services, and return the expected API, ABI, emulator indicator, non-root shell UID and positive SELinux reading. Only then does the existing two-domain harness begin. The launcher captures boot transitions and a bounded filtered kernel excerpt. The separate `arm-boot-diagnostics-*` artifact can be available even when the guest verifier skips. It carries no qualification verdict. A successful native ARM64 dossier still requires the same independently verified native evidence as before.
+
+If the bounded software boot fails, use its first missing milestone and kernel excerpt to distinguish a kernel failure from an Android framework stall. A genuine ARM64 guest boot is a prerequisite. GitHub’s lack of ARM hardware acceleration and the lack of suitable local lab hardware remain material constraints. The tests on the local Linux host simulate the boot boundary.
+
+## Enforcement and commissioning
 
 The fixed host collector uses the single local emulator serial already authorized by the CI harness. The non-root ADB shell measures its UID, SELinux domain, real kernel boot ID, boot count and `getenforce` immediately before launching each phase and immediately after retrieving its canonical sealed evidence. Both samples must report `Enforcing` in the `shell` domain and must agree. The independent verifier checks each phase SHA-256, the exact session and phase, one emulator serial, both independently reported kernel boot IDs and their matching external boot counts. It also checks the Git commit, immutable artifact ID and exact dossier SHA-256. These are two authoritative point-in-time readings per phase. The disposable runner, guest system image and its ADB shell are trusted. No step changes policy or SELinux mode.
 
@@ -28,14 +36,14 @@ The lab verifier marks every report with its restricted scope. The phone install
 
 | Check | Result |
 | --- | --- |
-| Historical Linux v3.1.1 CI | 270/270, two live checker observations and a valid Linux dossier |
-| Historical Android v3.1.1 CI | x86 stage A and reboot recorded. Four native SELinux reading failures. Legacy link fixture denied. ARM skipped. |
-| Current unprivileged Linux | 280/280 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
+| Historical Linux v3.1.2 CI | 280/280, two live checker observations and a valid Linux dossier |
+| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both domains. Legacy link fixture denied. ARM boot timed out before guest tests. |
+| Current unprivileged Linux | 287/287 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
 | Current synthetic repair | One PTY approval. Bounded local search through the fixture transport. The committed source passed 5/5 examples and 405/405 inputs. Verifier confirmed the inode identity and byte-identical sealed delivery. |
 | Current Android lab | x86 and ARM64 tests, traces, post-reboot recovery, and lab verdict await the new CI run. |
 | Phone and live provider | Physical commissioning remains on hold. New live free-model proposal and scheduled phone delivery remain unverified. |
 
-`evidence/v311-ci/` contains the two original raw GitHub dossiers. `evidence/v312-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
+`evidence/v312-ci/` contains the original x86 and Linux dossiers and the ARM boot excerpt. `evidence/v313-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
 
 ## Reproduce on disposable Linux
 

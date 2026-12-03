@@ -60,6 +60,13 @@ class Workflow(unittest.TestCase):
         self.assertNotIn("revision=pass",check["run"])
         launch=next(step for step in collector["steps"] if step.get("uses","").startswith("reactivecircus/"))
         self.assertEqual(launch["with"]["script"],"bash ci/commission.sh collect-lab")
+        self.assertEqual(launch["if"],"inputs.abi == 'x86_64'")
+        arm=next(step for step in collector["steps"] if "ci/arm_boot.py" in step.get("run",""))
+        self.assertEqual(arm["if"],"inputs.abi == 'arm64-v8a'")
+        self.assertIn('system-images;android-$IMAGE_API;$IMAGE_TAG;arm64-v8a',arm["run"])
+        diagnostics=next(step for step in collector["steps"] if step.get("with",{}).get("path")=="arm-boot-diagnostics/")
+        self.assertIn("always()",diagnostics["if"])
+        self.assertEqual(collector["outputs"]["artifact_id"],"${{ steps.upload.outputs.artifact-id }}")
 
     def test_actions_are_pinned_and_bash_steps_parse(self):
         for config in (MAIN, LANE):

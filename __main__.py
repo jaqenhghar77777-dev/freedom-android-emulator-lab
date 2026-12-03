@@ -10,10 +10,10 @@ import time
 import zipfile
 
 REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
-BASE="2bfd00d45b966405406b871305c80f1622846df8"
-SOURCE="freedom-revisions-v311"
-BRANCH="freedom-revisions-v312"
-TITLE="FREEDOM 3.1.2 native Android lab observation"
+BASE="d7fcfde07aeba8ecab1dbf8fa9f3c321b8312a0c"
+SOURCE="freedom-revisions-v312"
+BRANCH="freedom-revisions-v313"
+TITLE="FREEDOM 3.1.3 bounded ARM64 boot qualification"
 ROOT="repos/"+REPO
 RUNS="https://github.com/"+REPO+"/actions"
 class Halt(Exception):pass

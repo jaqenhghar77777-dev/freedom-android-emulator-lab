@@ -12,10 +12,100 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import android_host as host
+import arm_boot
 import native_phase as app
 import reboot_probe
 
 class Harness(unittest.TestCase):
+    def test_arm_acceleration_requires_successful_hvf_probe(self):
+        good="accel:\n0\nHypervisor.Framework OS X Version 26.0\naccel\n"
+        self.assertTrue(arm_boot.hypervisor(subprocess.CompletedProcess([],0,good)))
+        for code,output in ((1,good),(0,good.replace("\n0\n","\n35\n")),
+                            (0,good.replace("Hypervisor.Framework","KVM")), (0,""),(0,good+"noise")):
+            self.assertFalse(arm_boot.hypervisor(subprocess.CompletedProcess([],code,output)))
+        options=arm_boot.boot_options("on")
+        self.assertEqual(options[:6],["-port","5554","-avd","freedom-arm","-accel","on"])
+        self.assertIn("-no-snapshot",options)
+        self.assertIn("-show-kernel",options)
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"config.ini"
+            path.write_text("image.sysdir.1=official\nhw.lcd.width = 1080\nskin.path=old\n")
+            arm_boot.configure_display(path)
+            value=path.read_text()
+            self.assertIn("image.sysdir.1=official\n",value)
+            self.assertNotIn("1080",value)
+            self.assertIn("hw.lcd.width=480\nhw.lcd.height=800\nhw.lcd.density=200\n",value)
+
+    def test_arm_adbd_is_not_framework_boot(self):
+        clock=[0]
+        evidence=[]
+        def adb(*args,timeout):
+            self.assertGreater(timeout,0)
+            if args==("get-state",):
+                return subprocess.CompletedProcess([],0,"device\n")
+            values={"sys.boot_completed":"1\n","package":"Service package: not found\n","window":"Service window: found\n"}
+            return subprocess.CompletedProcess([],0,values[args[-1]])
+        with self.assertRaisesRegex(arm_boot.Hold,"boot_deadline_exceeded"):
+            arm_boot.await_boot(adb,lambda:None,evidence.append,seconds=9,now=lambda:clock[0],
+                                pause=lambda n:clock.__setitem__(0,clock[0]+n))
+        self.assertEqual(clock[0],9)
+        self.assertEqual(evidence,[dict(transport="device",boot_completed="1",package="Service package: not found",
+                                        window="Service window: found",elapsed_seconds=0)])
+
+    def test_arm_command_time_consumes_boot_budget(self):
+        clock=[0]
+        calls=[]
+        def adb(*args,timeout):
+            calls.append(timeout)
+            clock[0]+=timeout
+            raise subprocess.TimeoutExpired(args,timeout)
+        with self.assertRaisesRegex(arm_boot.Hold,"boot_deadline_exceeded"):
+            arm_boot.await_boot(adb,lambda:None,lambda _row:None,seconds=10,now=lambda:clock[0],
+                                pause=lambda n:clock.__setitem__(0,clock[0]+n))
+        self.assertEqual(calls,[6,1])
+        self.assertEqual(clock[0],10)
+
+    def test_arm_process_exit_stops_before_adb(self):
+        adb=mock.Mock()
+        with self.assertRaisesRegex(arm_boot.Hold,"emulator_process_exited"):
+            arm_boot.await_boot(adb,lambda:1,mock.Mock(),seconds=9)
+        adb.assert_not_called()
+
+    def test_arm_boot_requires_both_framework_services_and_reports_transition(self):
+        clock=[0]
+        data=[]
+        def adb(*args,timeout):
+            if args==("get-state",):
+                return subprocess.CompletedProcess([],0,"offline" if clock[0]==0 else "device")
+            values={"sys.boot_completed":"1","package":"Service package: found","window":"Service window: found"}
+            return subprocess.CompletedProcess([],0,values[args[-1]])
+        arm_boot.await_boot(adb,lambda:None,data.append,seconds=9,now=lambda:clock[0],
+                            pause=lambda n:clock.__setitem__(0,clock[0]+n))
+        self.assertEqual([x["transport"] for x in data],["offline","device"])
+        self.assertEqual(clock[0],3)
+
+    def test_arm_target_checks_refuse_physical_x86_old_api_and_permissive_guests(self):
+        values=["1","arm64-v8a","37","2000","Enforcing"]
+        def process(values):
+            return mock.Mock(side_effect=[subprocess.CompletedProcess([],0,value) for value in values])
+        arm_boot.confirm_target(process(values))
+        for index,bad in enumerate(("0","x86_64","35","0","Permissive")):
+            results=values[:];results[index]=bad
+            with self.subTest(bad=bad),self.assertRaisesRegex(arm_boot.Hold,"unverified_android_target"):
+                arm_boot.confirm_target(process(results))
+
+    def test_arm_diagnostic_output_filters_unneeded_and_key_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"boot.log"
+            path.write_text("x"*40000+"\nignored detail\ninit: stage2\nzygote: adb pubkey test-data\nTCG started\n")
+            self.assertEqual(arm_boot.safe_tail(path),"init: stage2\nTCG started")
+        adb=mock.Mock(side_effect=[subprocess.CompletedProcess([],0,"1"),
+                                  subprocess.CompletedProcess([],0,"boot_progress_start\ncredential discarded\n")])
+        self.assertEqual(arm_boot.guest_excerpt(adb),"boot_progress_start")
+        unrelated=mock.Mock(return_value=subprocess.CompletedProcess([],0,"0"))
+        self.assertEqual(arm_boot.guest_excerpt(unrelated),"")
+        unrelated.assert_called_once()
+
     def test_sdk_catalog_selects_native_stable_api37(self):
         catalog="platforms;android-37 | stable platform\nsystem-images;android-37.0;google_apis_ps16k;arm64-v8a | stable image\n"
         record=host.arm_packages(catalog)

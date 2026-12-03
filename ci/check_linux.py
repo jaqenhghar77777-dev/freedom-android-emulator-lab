@@ -10,7 +10,7 @@ KIT = Path(__file__).resolve().parent.parent
 SUITES = {
     "test_finish.py": 91,
     "test_native.py": 27,
-    "ci/test_harness.py": 22,
+    "ci/test_harness.py": 29,
     "ci/test_publish.py": 10,
     "ci/release_checks.py": 13,
     "ci/test_revision.py": 45,

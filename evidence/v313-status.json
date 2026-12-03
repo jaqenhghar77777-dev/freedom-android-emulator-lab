@@ -1,0 +1,103 @@
+{
+  "change": {
+    "backend": "HVF when the official probe confirms it; bounded TCG experiment on the hosted Mac",
+    "boot_seconds": 900,
+    "diagnostics": "Separate boot milestones, filtered emulator and conditional guest event log excerpts",
+    "preflight": "Fixed local emulator, required boot + package and window services, API 37 ARM64, non-root shell, Enforcing",
+    "profile": "480x800, SwiftShader, Vulkan disabled, fresh AVD",
+    "verify": "Existing immutable artifact, independent phase verifier and full native evidence requirements"
+  },
+  "evidence_date_Asia_Jakarta": "2026-12-03",
+  "gates": {
+    "live_model": "UNVERIFIED",
+    "physical_phone": "HOLD",
+    "v313_native_arm": "PENDING",
+    "v313_native_x86": "PENDING"
+  },
+  "local": {
+    "boot_harness": "Simulated OS/device boundary. No live ARM guest in this x86 workspace.",
+    "functional_checks": 6,
+    "linux": {
+      "complete_linux_gate": false,
+      "pending_or_failed": [
+        "ci/observe.py",
+        "ci/observe.py diagnose"
+      ],
+      "unit_tests_passed": 287,
+      "unit_tests_required": 287
+    },
+    "proof": "177708ec9b127dd8660b56e213770f9103669f7a60c2babd7fd2d458be8a5619",
+    "runtime": "1343d6f9820f64a5106d14e7c46204df9d3888d14dcbcb3d13f6e432cd63a7c5",
+    "unchanged_runtime": {
+      "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+      "ci/android_host.py": "2af232828bdf487edf32b1e8a828527c00dc84fb10e617c68cdc4aafc7d64c8c",
+      "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+      "ci/commission.sh": "6c7ade03ecf39f6dd67428b1c666f931dedf06b6aa4b4f68d8bbc1dd2a8172d7",
+      "ci/native_phase.py": "975b127326fd3535f155323de1ef38619987d44664c7c472879ba29d3bdc7f1e",
+      "ci/stage_a.sh": "d659de9157c5577e57be130440594aa0b1b26b5a3157a92bb56512922dbfde06",
+      "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+      "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+      "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+      "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+      "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+      "revision.py": "eaf5f09d09b17a9d75ffca544005dce8ea9db3e333b77ae02be7377008484c36",
+      "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+      "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+    },
+    "workflow_checks": 6
+  },
+  "previous_ci": {
+    "actual_base_tree_files": 139,
+    "android": {
+      "abi": "x86_64",
+      "alias_fixture": "denied in both domains",
+      "api": 35,
+      "archive_sha256": "6a63abb2c55eb17d982a59fff460b99af0cdcf1d7bc63e6b1cb79c28a63a7276",
+      "artifact_id": 15695080042,
+      "boot_count": [
+        1,
+        2
+      ],
+      "domains": [
+        "runas_app",
+        "untrusted_app_27"
+      ],
+      "job": 144072007989,
+      "raw_sha256": "c4e0dafe758e9982a6bcfba15ef73109e867bc9a6610dd19864ecaf542e898bb",
+      "result": "PASS",
+      "scope": "disposable-lab",
+      "synthetic_cases": 405,
+      "verifier_job": 144073781977
+    },
+    "arm64": {
+      "adb_boot_polls": 601,
+      "adb_offline_replies": 84,
+      "approximate_wall_seconds": 2804,
+      "arm_dossier_present": false,
+      "emulator": "37.3.10.0 build 16970787",
+      "first_launch": "06:57:09Z",
+      "host": "macos-26-arm64",
+      "hvf_available": false,
+      "image": "system-images;android-37.0;google_apis;arm64-v8a",
+      "job": 144072007903,
+      "outcome": "Infrastructure timeout before guest tests",
+      "refusal": "07:43:53Z",
+      "verifier_job": 144094045714
+    },
+    "commit": "d7fcfde07aeba8ecab1dbf8fa9f3c321b8312a0c",
+    "linux": {
+      "archive_sha256": "7ee7e7e3052062f4b966e745a73f6e65785050b3aa257a23344c745d09b9a271",
+      "artifact_id": 15694695274,
+      "fresh_traces": 2,
+      "job": 144072007400,
+      "raw_sha256": "9a920c8c1e15affcddaeb248c6d661108af61053a27d8a2e54c6e14a64aff7d7",
+      "result": "PASS",
+      "tests": 280
+    },
+    "origin": "Original archive digests from GitHub API, inner hashes separately in job stdout, and existing original v3.1.2 verifiers rerun locally.",
+    "run": 47053791565,
+    "tree": "a531a355ab5d74295e5b6af7f48aa6125f8bcf67",
+    "verified_archive_files": 135
+  },
+  "release": "3.1.3"
+}
