@@ -1,0 +1,21 @@
+Pinned v3.1.3 launcher with only the mock-device regression transplanted.
+$ python3 -I -S -B ci/test_harness.py Harness.test_focus_wakes_and_relaunches_termux_without_entering_text
+test_focus_wakes_and_relaunches_termux_without_entering_text (__main__.Harness.test_focus_wakes_and_relaunches_termux_without_entering_text) ... ERROR
+
+======================================================================
+ERROR: test_focus_wakes_and_relaunches_termux_without_entering_text (__main__.Harness.test_focus_wakes_and_relaunches_termux_without_entering_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/58df776cab16/v314_red/ci/test_harness.py", line 162, in test_focus_wakes_and_relaunches_termux_without_entering_text
+    self.assertEqual(device.foreground(),("de62e","com.termux/.app.TermuxActivity"))
+                     ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/58df776cab16/v314_red/ci/android_host.py", line 182, in foreground
+    raise RuntimeError("Termux terminal did not obtain focus; no input sent")
+RuntimeError: Termux terminal did not obtain focus; no input sent
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (errors=1)
+
+exit 1

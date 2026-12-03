@@ -1,0 +1,590 @@
+--- a/.github/workflows/android-lane.yml
++++ b/.github/workflows/android-lane.yml
+@@ -8,6 +8,9 @@
+       api:
+         type: string
+         required: true
++      arm_runner:
++        type: string
++        default: macos-26
+     outputs:
+       legacy:
+         value: ${{ jobs.collect.outputs.legacy }}
+@@ -20,8 +23,8 @@
+ 
+ jobs:
+   collect:
+-    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+-    runs-on: ${{ inputs.abi == 'arm64-v8a' && 'macos-26' || 'ubuntu-latest' }}
++    if: github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false && (inputs.arm_runner == 'macos-26' || inputs.arm_runner == 'macos-15')
++    runs-on: ${{ inputs.abi == 'arm64-v8a' && inputs.arm_runner || 'ubuntu-latest' }}
+     timeout-minutes: 75
+     env:
+       FREEDOM_EXPECT_ABI: ${{ inputs.abi }}
+--- a/.github/workflows/finish.yml
++++ b/.github/workflows/finish.yml
+@@ -1,7 +1,7 @@
+-name: FREEDOM native Android lab 3.1.3
++name: FREEDOM native Android lab 3.1.4
+ on:
+   push:
+-    branches: [freedom-revisions-v313]
++    branches: [freedom-revisions-v314]
+ permissions:
+   contents: read
+ 
+@@ -47,6 +47,39 @@
+     with:
+       abi: arm64-v8a
+       api: '37'
++  arm-capacity:
++    if: ${{ !cancelled() && needs.arm64.result != 'success' && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false }}
++    needs: arm64
++    runs-on: ubuntu-latest
++    timeout-minutes: 3
++    permissions:
++      contents: read
++      actions: read
++    outputs:
++      retry: ${{ steps.decision.outputs.retry }}
++    steps:
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
++        with:
++          ref: ${{ github.sha }}
++          persist-credentials: false
++      - name: Classify the primary ARM runner assignment
++        id: decision
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          set -euo pipefail
++          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
++          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
++          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
++            python3 -I -S -B ci/arm_boot.py retry-decision >> "$GITHUB_OUTPUT"
++  arm64-fallback:
++    if: ${{ !cancelled() && needs.arm-capacity.outputs.retry == 'true' }}
++    needs: arm-capacity
++    uses: ./.github/workflows/android-lane.yml
++    with:
++      abi: arm64-v8a
++      api: '37'
++      arm_runner: macos-15
+   legacy-in-place:
+     if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+     needs: [linux, x86]
+@@ -59,7 +92,7 @@
+           LEGACY: ${{ needs.x86.outputs.legacy }}
+   android-lab:
+     if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
+-    needs: [linux, x86, arm64, legacy-in-place]
++    needs: [linux, x86, arm64, arm-capacity, arm64-fallback, legacy-in-place]
+     runs-on: ubuntu-latest
+     timeout-minutes: 2
+     steps:
+@@ -70,10 +103,14 @@
+           X86_VERDICT: ${{ needs.x86.outputs.lab }}
+           ARM: ${{ needs.arm64.result }}
+           ARM_VERDICT: ${{ needs.arm64.outputs.lab }}
++          ARM_FALLBACK: ${{ needs.arm64-fallback.result }}
++          ARM_FALLBACK_VERDICT: ${{ needs.arm64-fallback.outputs.lab }}
++          ARM_RETRY_ELIGIBLE: ${{ needs.arm-capacity.outputs.retry }}
+           LEGACY: ${{ needs.legacy-in-place.result }}
+           LINUX_SHA: ${{ needs.linux.outputs.sha256 }}
+           X86_SHA: ${{ needs.x86.outputs.sha256 }}
+           ARM_SHA: ${{ needs.arm64.outputs.sha256 }}
++          ARM_FALLBACK_SHA: ${{ needs.arm64-fallback.outputs.sha256 }}
+         run: |
+           {
+             echo "### FREEDOM disposable Android lab"
+@@ -84,13 +121,17 @@
+             echo "| Linux | $LINUX | ${LINUX_SHA:-unavailable} |"
+             echo "| Android x86-64 API 35, create only | $X86 | ${X86_SHA:-unavailable} |"
+             echo "| Android ARM64 API 37, create only | $ARM | ${ARM_SHA:-unavailable} |"
++            echo "| ARM64 alternate runner | $ARM_FALLBACK | ${ARM_FALLBACK_SHA:-unavailable} |"
+             echo "| Legacy in-place, x86 | $LEGACY | separate gate |"
+             echo
++            echo "ARM alternate eligibility: ${ARM_RETRY_ELIGIBLE:-unavailable}"
+             echo 'Physical phone commissioning: HOLD. These artifacts are for disposable lab verification only.'
+             echo 'Live provider inference has a separate acceptance gate.'
+           } >> "$GITHUB_STEP_SUMMARY"
+-          for sha in "$LINUX_SHA" "$X86_SHA" "$ARM_SHA"; do
++          for sha in "$LINUX_SHA" "$X86_SHA"; do
+             [[ "$sha" =~ ^[a-f0-9]{64}$ ]] || exit 1
+           done
+-          [[ "$LINUX" == success && "$X86" == success && "$ARM" == success &&
+-             "$X86_VERDICT" == pass && "$ARM_VERDICT" == pass ]]
++          [[ "$LINUX" == success && "$X86" == success && "$X86_VERDICT" == pass ]] || exit 1
++          if [[ "$ARM" == success && "$ARM_VERDICT" == pass && "$ARM_SHA" =~ ^[a-f0-9]{64}$ ]]; then exit 0; fi
++          [[ "$ARM_RETRY_ELIGIBLE" == true && "$ARM_FALLBACK" == success && "$ARM_FALLBACK_VERDICT" == pass &&
++             "$ARM_FALLBACK_SHA" =~ ^[a-f0-9]{64}$ ]]
+--- a/README.md
++++ b/README.md
+@@ -1,28 +1,30 @@
+-# FREEDOM Native v3.1.3
++# FREEDOM Native v3.1.4
+ 
+-This release changes ARM64 lab provisioning and boot diagnosis. The phone worker, Bridge, lab phase verifier and production installation gates retain their prior behavior.
++This release addresses first-boot Termux focus and ARM runner availability in the disposable lab. The phone worker and production commissioning rules retain their prior behavior.
+ 
+ ## Publish the disposable lab run
+ 
+-Save `FREEDOM_Native_v3_1_3.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
++Save `FREEDOM_Native_v3_1_4.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
+ 
+ ```sh
+-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_3.zip publish
++python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_4.zip publish
+ ```
+ 
+-The publisher verifies the archive, pins the v3.1.2 parent, checks the entire uploaded tree and creates `freedom-revisions-v313` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
++The publisher verifies the archive, pins the v3.1.3 parent, checks the entire uploaded tree and creates `freedom-revisions-v314` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
+ 
+-Linux, x86-64 API 35 and ARM64 API 37 start independently. An x86 failure leaves ARM evidence collection available. The ARM job still requires a supported host and stable image and may report an infrastructure hold. The **android-lab** job requires both independent verifiers and Linux to pass, and records the three raw dossier digests. The legacy in-place verdict has its own job. Keep both Android artifacts even when the run is red.
++Linux, x86-64 API 35 and the primary ARM64 API 37 lane start independently. The **android-lab** job requires Linux, x86 and one independently verified ARM64 dossier from this commit. Read that summary and the lane artifacts even if the overall run is red. The legacy in-place verdict has its own job.
+ 
+-## ARM64 boot
++## Findings from run 47084743423
+ 
+-Run 47053791565 passed the original Linux and x86 lab verifiers. The x86 emulator demonstrated both application domains, one approval per synthetic exercise, 405/405 cases, checker tracing, physical emulator reboot and sealed report recovery. The legacy alias fixture was denied. The ARM job selected the stable 37.0 Google APIs ARM64 image and exercised ADB, but Android never reported a completed boot. No ARM guest qualification code ran. The emulator reported that HVF was unavailable. GitHub documents the lack of nested virtualization on its Apple Silicon runners. [Original run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47053791565) · [GitHub runner limits](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
++The x86 collector ran and reached the real emulator reboot. A missing first-boot Termux focus stopped the app-pre phase before phase input. Both run-as phases and app-post returned records. The run-as post-boot checker and revision recovery passed. The independent verifier correctly rejected the missing app-pre phase. The active blocking window was absent from the historical record. The earlier v3.1.2 x86 lab PASS remains evidence for that release. [GitHub run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47084743423)
+ 
+-The previous action based its timeout on a retry count with a delay between calls. ADB calls themselves extended the 20-minute setting to nearly 47 minutes. The new launcher owns one fixed local emulator and an isolated fresh AVD directory. It uses HVF only when the official emulator’s probe confirms it. The software experiment keeps the stable ARM64 API 37 image and changes the rendering configuration to a 480 × 800 display using SwiftShader with Vulkan disabled. This is a targeted attempt to reduce boot overhead and eliminate one graphics dependency. The prior logs do not identify the first guest component that stalled. [Android emulator troubleshooting](https://developer.android.com/studio/run/emulator-troubleshooting)
++GitHub’s attempt-specific job response recorded ARM collect as cancelled after about 15 minutes with runner ID 0, an empty runner name, and zero job steps. The logs endpoint returned BlobNotFound and no boot artifact existed. This establishes cancellation before runner assignment. GitHub's response does not identify the reason for cancellation. The v3.1.3 launcher received no execution on that run.
+ 
+-A 900-second monotonic budget covers the boot polling, including ADB command time. A responsive transport alone is insufficient. The guest must report `sys.boot_completed=1`, have package and window services, and return the expected API, ABI, emulator indicator, non-root shell UID and positive SELinux reading. Only then does the existing two-domain harness begin. The launcher captures boot transitions and a bounded filtered kernel excerpt. The separate `arm-boot-diagnostics-*` artifact can be available even when the guest verifier skips. It carries no qualification verdict. A successful native ARM64 dossier still requires the same independently verified native evidence as before.
++## Reliability changes
+ 
+-If the bounded software boot fails, use its first missing milestone and kernel excerpt to distinguish a kernel failure from an Android framework stall. A genuine ARM64 guest boot is a prerequisite. GitHub’s lack of ARM hardware acceleration and the lack of suitable local lab hardware remain material constraints. The tests on the local Linux host simulate the boot boundary.
++The UI harness wakes the disposable emulator, asks Android to dismiss its keyguard, and attempts to open Termux twice within a 45-second wall-clock budget. It records launch status and bounded window labels when focus fails. It can dismiss only Android’s recognized deprecated-SDK dialog for Termux. It checks the exact system window and validates the dialog title, message and single clickable OK button in one hierarchy, then rechecks that window before tapping. Unrecognized dialogs remain blocked. Phase text and Enter each require the same unambiguous user-zero Termux window. The harness never retries a phase after typing or sending Enter. [Android SDK dialog source](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/DeprecatedTargetSdkVersionDialog.java)
++
++If the required primary `macos-26` ARM job fails to produce a successful result, a separate read-only job checks this attempt’s GitHub metadata. Only a matching cancelled-before-assignment record triggers one fallback on standard `macos-15`. An assigned runner, a failed boot, missing metadata or cancellation of the workflow does not trigger it. Either ARM runner must cold-boot the same official API 37 ARM64 image and pass the same artifact-bound verifier. The 15-minute wall-clock boot deadline and separate startup diagnostics from v3.1.3 apply to both lanes. GitHub’s hosted ARM Macs lack nested virtualization, independent of which label is assigned. [Runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
+ 
+ ## Enforcement and commissioning
+ 
+@@ -36,14 +38,14 @@
+ 
+ | Check | Result |
+ | --- | --- |
+-| Historical Linux v3.1.2 CI | 280/280, two live checker observations and a valid Linux dossier |
+-| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both domains. Legacy link fixture denied. ARM boot timed out before guest tests. |
+-| Current unprivileged Linux | 287/287 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
+-| Current synthetic repair | One PTY approval. Bounded local search through the fixture transport. The committed source passed 5/5 examples and 405/405 inputs. Verifier confirmed the inode identity and byte-identical sealed delivery. |
+-| Current Android lab | x86 and ARM64 tests, traces, post-reboot recovery, and lab verdict await the new CI run. |
+-| Phone and live provider | Physical commissioning remains on hold. New live free-model proposal and scheduled phone delivery remain unverified. |
++| Historical Linux v3.1.3 CI | 287/287, two live checker observations and a valid Linux dossier |
++| Historical Android v3.1.3 CI | x86 app-pre focus refusal, verified reboot and run-as recovery. ARM cancelled before assignment. |
++| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both Termux domains. |
++| Current unprivileged Linux | 291/291 release tests, six functional checks and six workflow tests. The host’s ptrace policy blocked live checker tracing. |
++| Current synthetic repair | Single terminal approval, 5/5 supplied and 405/405 exhaustive cases. The offline model fixture and sealed report verify against the pinned runtime. |
++| Current Android and production | New x86 focus and the ARM launcher remain pending CI. Samsung commissioning stays on HOLD. Live free-provider and scheduled phone delivery remain unverified. |
+ 
+-`evidence/v312-ci/` contains the original x86 and Linux dossiers and the ARM boot excerpt. `evidence/v313-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
++`evidence/v313-ci/` contains original x86 and Linux dossiers and the ARM runner assignment record. `evidence/v314-*` contains the status, host test output and file hashes. `evidence/revision/` contains the synthetic demo grant, receipt, source and seal. `SHA256SUMS` covers the shipped files.
+ 
+ ## Reproduce on disposable Linux
+ 
+--- a/__main__.py
++++ b/__main__.py
+@@ -10,10 +10,10 @@
+ import zipfile
+ 
+ REPO="jaqenhghar77777-dev/freedom-android-emulator-lab"
+-BASE="d7fcfde07aeba8ecab1dbf8fa9f3c321b8312a0c"
+-SOURCE="freedom-revisions-v312"
+-BRANCH="freedom-revisions-v313"
+-TITLE="FREEDOM 3.1.3 bounded ARM64 boot qualification"
++BASE="73d39db7811282cae688214458c11e1c5cc3dd51"
++SOURCE="freedom-revisions-v313"
++BRANCH="freedom-revisions-v314"
++TITLE="FREEDOM 3.1.4 focus and runner reliability"
+ ROOT="repos/"+REPO
+ RUNS="https://github.com/"+REPO+"/actions"
+ class Halt(Exception):pass
+@@ -31,7 +31,7 @@
+     files={}
+     with zipfile.ZipFile(archive) as z:
+         entries=z.infolist()
+-        need(1<len(entries)<=144 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
++        need(1<len(entries)<=160 and sum(i.file_size for i in entries)<=1200000,"unexpected archive size")
+         for item in entries:
+             name=item.filename
+             need(all(re.fullmatch(r"[A-Za-z0-9_.-]+",p) and p not in (".","..") for p in name.split("/"))
+--- a/ci/android_host.py
++++ b/ci/android_host.py
+@@ -38,23 +38,49 @@
+             "exactly_one_local_emulator_required")
+     return rows[0][0]
+ 
++def focused_window(raw):
++    rows = re.findall(r"^\s*mCurrentFocus=([^\r\n]+)", raw, re.M)
++    if len(rows) != 1:
++        return None
++    match = re.fullmatch(r"Window\{([0-9a-f]+) u0 ([^{}]+)\}", rows[0].strip())
++    return match.groups() if match else None
++
++def terminal_window(raw):
++    window = focused_window(raw)
++    if window and window[1] in ("com.termux/.app.TermuxActivity","com.termux/com.termux.app.TermuxActivity"):
++        return window
++    return None
++
+ def focus(raw):
+-    return any(re.search(r"mCurrentFocus=Window\{[^}]*\bu0 com\.termux/(?:com\.termux)?\.app\.TermuxActivity\}",l)
+-               for l in raw.splitlines())
++    return terminal_window(raw) is not None
++
++SDK_NOTICE = ("This app was built for an older version of Android. It might not work properly and "
++              "doesn't include the latest security and privacy protections. Check for an update, "
++              "or contact the app's developer.")
+ 
+ def safe_dialog(raw):
+-    # On a fresh image an old-target-SDK notice may precede the first terminal.
++    # Only the system's Termux SDK notice may receive an automated tap.
++    if len(raw)>131072:return None
+     start=raw.find(b"<?xml");end=raw.find(b"</hierarchy>")
+-    if start<0 or end<start:return None
+-    nodes=[n.attrib for n in ET.fromstring(raw[start:end+12]).iter("node")]
+-    if not any("older version of Android" in n.get("text","") for n in nodes):return None
+-    for n in nodes:
+-        if n.get("package")=="android" and n.get("resource-id")=="android:id/button1" and n.get("text","").upper()=="OK":
+-            match=re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
+-            if match:
+-                x,y,x2,y2=map(int,match.groups())
+-                if 0<=x<x2<=5000 and 0<=y<y2<=5000:return (str((x+x2)//2),str((y+y2)//2))
+-    return None
++    if start<0 or end<0:return None
++    try:
++        tree=ET.fromstring(raw[start:end+12])
++    except ET.ParseError:
++        return None
++    if tree.tag!="hierarchy" or len(tree)!=1 or tree[0].get("package")!="android":return None
++    controls={}
++    for field in ("alertTitle","message","button1"):
++        matches=[node for node in tree[0].iter("node") if node.get("resource-id")=="android:id/"+field]
++        if len(matches)!=1 or matches[0].get("package")!="android":return None
++        controls[field]=matches[0]
++    if controls["alertTitle"].get("text")!="Termux":return None
++    if " ".join(controls["message"].get("text","").split())!=SDK_NOTICE:return None
++    button=controls["button1"]
++    if (button.get("text"),button.get("enabled"),button.get("clickable"))!=("OK","true","true"):return None
++    match=re.fullmatch(r"\[(\d{1,4}),(\d{1,4})\]\[(\d{1,4}),(\d{1,4})\]",button.get("bounds",""))
++    if not match:return None
++    x,y,x2,y2=map(int,match.groups())
++    return (str((x+x2)//2),str((y+y2)//2)) if 0<=x<x2<=5000 and 0<=y<y2<=5000 else None
+ 
+ class RejectedPhase(RuntimeError):
+     """A same-session guest record is diagnostic evidence even when it cannot qualify."""
+@@ -170,16 +196,54 @@
+                   " >"+D+"/"+name+".console 2>&1\nrc=$?\necho \"$rc\" >"+D+"/"+name+
+                   ".exit-tmp\nmv "+D+"/"+name+".exit-tmp "+D+"/"+name+".exit\nexit \"$rc\"\n")
+             put("start-"+name,body.encode("ascii"),True)
++    def window_dump(self, timeout=6):
++        return self.shell("dumpsys","window",timeout=timeout).stdout.decode(errors="replace")
++
+     def foreground(self):
+-        self.shell("am","start","-W","-n",ACT)
+-        for attempt in range(12):
+-            if focus(self.shell("dumpsys","window").stdout.decode(errors="replace")): return
+-            if attempt in (2,7):
+-                ui=self.shell("uiautomator","dump","/dev/tty",check=False,timeout=12)
+-                xy=safe_dialog(ui.stdout)
+-                if xy:self.shell("input","tap",*xy)
+-            time.sleep(1)
+-        raise RuntimeError("Termux terminal did not obtain focus; no input sent")
++        deadline=time.monotonic()+45
++        observations=[]
++        noticed=0
++
++        def remaining(limit):
++            left=deadline-time.monotonic()
++            if left<=0:raise subprocess.TimeoutExpired("foreground",45)
++            return min(limit,left)
++
++        for _ in range(2):
++            try:
++                self.shell("input","keyevent","KEYCODE_WAKEUP",check=False,timeout=remaining(4))
++                self.shell("wm","dismiss-keyguard",check=False,timeout=remaining(4))
++                launch=self.shell("am","start","-W","-n",ACT,check=False,timeout=remaining(8))
++                observations.append("launch_rc="+str(launch.returncode))
++                for _ in range(12):
++                    raw=self.window_dump(remaining(5))
++                    terminal=terminal_window(raw)
++                    if terminal:return terminal
++                    window=focused_window(raw)
++                    label=re.sub(r"[^A-Za-z0-9._/$ -]","_",window[1])[:130] if window else "no_single_u0_focus"
++                    if label not in observations:
++                        observations.append(label)
++                    if window and window[1]=="DeprecatedTargetSdkVersionDialog" and noticed<2:
++                        noticed+=1
++                        ui=self.shell("uiautomator","dump","/dev/tty",check=False,timeout=remaining(6))
++                        point=safe_dialog(ui.stdout) if ui.returncode==0 else None
++                        if point and focused_window(self.window_dump(remaining(5)))==window:
++                            self.shell("input","tap",*point,timeout=remaining(4))
++                            observations.append("recognized_termux_sdk_notice_dismissed")
++                    time.sleep(remaining(1))
++            except subprocess.TimeoutExpired:
++                observations.append("focus_probe_timeout")
++        raise RuntimeError("Termux terminal did not obtain focus; no phase input sent. "+", ".join(observations)[:420])
++
++    def send_phase_input(self,name):
++        require(name in ("app-pre","app-post"),"unregistered_app_phase")
++        path=D+"/start-"+name
++        window=self.foreground()
++        require(terminal_window(self.window_dump())==window,"focus_changed_before_text")
++        self.shell("input","text","sh%s"+path)
++        require(terminal_window(self.window_dump())==window,"focus_changed_before_enter")
++        self.shell("input","keyevent","66")
++
+     def run(self,name,nonce,*,lab_observed=False):
+         require(name in PHASES,"unregistered_phase")
+         path=D+"/start-"+name
+@@ -188,12 +252,9 @@
+             proc=self.shell("run-as",PKG,P+"/bin/sh",path,check=False,timeout=1000 if software_arm else 480)
+             if proc.returncode:print("RUNAS EXIT",proc.returncode,proc.stderr.decode(errors="replace")[-400:],flush=True)
+         else:
+-            self.foreground()
+             # The only terminal input is one of two literal, staged paths. Bash reads
+             # the file, so the harness does not require executable app-data support.
+-            self.shell("input","text","sh%s"+path)
+-            require(focus(self.shell("dumpsys","window").stdout.decode(errors="replace")),"focus_changed")
+-            self.shell("input","keyevent","66")
++            self.send_phase_input(name)
+         terminal_budget=1000 if software_arm else 440
+         deadline=time.monotonic()+(terminal_budget if name.startswith("app-") else 8)
+         while True:
+--- a/ci/arm_boot.py
++++ b/ci/arm_boot.py
+@@ -19,6 +19,37 @@
+ 
+ class Hold(Exception):
+     pass
++
++
++def unassigned_primary(data, run_id, attempt, commit):
++    jobs = data.get("jobs",[]) if isinstance(data,dict) else []
++    if not isinstance(jobs,list):
++        return False
++    candidates = [job for job in jobs if isinstance(job,dict) and job.get("name")=="arm64 / collect"]
++    if len(candidates)!=1:
++        return False
++    job=candidates[0]
++    return (job.get("run_id")==run_id and type(job.get("run_attempt")) is int and job["run_attempt"]==attempt
++            and job.get("head_sha")==commit and job.get("labels")==["macos-26"]
++            and job.get("status")=="completed" and job.get("conclusion")=="cancelled"
++            and type(job.get("runner_id")) is int and job["runner_id"]==0
++            and job.get("runner_name")=="" and job.get("steps")==[])
++
++
++def retry_decision():
++    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("GITHUB_REPOSITORY")!=REPO:
++        raise Hold("fixed_public_lab_required")
++    data=sys.stdin.buffer.read(524289)
++    if len(data)>524288:
++        raise Hold("oversized_actions_jobs")
++    eligible=unassigned_primary(json.loads(data),int(os.environ["GITHUB_RUN_ID"]),
++                                int(os.environ["GITHUB_RUN_ATTEMPT"]),os.environ["GITHUB_SHA"])
++    print("retry="+str(eligible).lower())
++    if eligible:
++        print("Primary ARM job cancelled with no runner assigned. One alternate standard runner is eligible.",file=sys.stderr)
++    else:
++        print("No qualifying unassigned cancellation. The primary outcome stands.",file=sys.stderr)
++    return 0
+ 
+ 
+ def capture(argv, env, timeout=12):
+@@ -215,6 +246,6 @@
+ 
+ if __name__ == "__main__":
+     try:
+-        sys.exit(main())
++        sys.exit(retry_decision() if sys.argv[1:]==["retry-decision"] else main())
+     except (Hold, OSError, KeyError) as exc:
+         sys.exit("ARM64 lab held: "+str(exc))
+--- a/ci/check_linux.py
++++ b/ci/check_linux.py
+@@ -10,7 +10,7 @@
+ SUITES = {
+     "test_finish.py": 91,
+     "test_native.py": 27,
+-    "ci/test_harness.py": 29,
++    "ci/test_harness.py": 33,
+     "ci/test_publish.py": 10,
+     "ci/release_checks.py": 13,
+     "ci/test_revision.py": 45,
+--- a/ci/test_harness.py
++++ b/ci/test_harness.py
+@@ -130,11 +130,92 @@
+         self.assertTrue(host.focus("mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"))
+         self.assertFalse(host.focus("mFocusedApp=ActivityRecord{u0 com.termux/.app.TermuxActivity}"))
+         self.assertFalse(host.focus("mCurrentFocus=Window{de62e u0 com.android.settings/.MainActivity}"))
++        duplicate="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
++        self.assertFalse(host.focus(duplicate+"\n"+duplicate))
++    notice=b'''<?xml version="1.0"?><hierarchy><node package="android">
++        <node package="android" resource-id="android:id/alertTitle" text="Termux"/>
++        <node package="android" resource-id="android:id/message" text="NOTICE_TEXT"/>
++        <node package="android" resource-id="android:id/button1" text="OK" bounds="[1,2][9,10]" enabled="true" clickable="true"/>
++        </node></hierarchy>'''.replace(b"NOTICE_TEXT",getattr(host,"SDK_NOTICE","fixture").encode())
+     def test_dismiss_only_recognized_legacy_notice(self):
+-        raw=b'<?xml version="1.0"?><hierarchy><node text="This app was built for an older version of Android."/><node package="android" resource-id="android:id/button1" text="OK" bounds="[1,2][9,10]"/></hierarchy>'
++        raw=self.notice
+         self.assertEqual(host.safe_dialog(raw),("5","6"))
+         self.assertIsNone(host.safe_dialog(raw.replace(b"older version",b"new version")))
+         self.assertIsNone(host.safe_dialog(raw.replace(b'package="android"',b'package="other"')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'Termux',b'Settings')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'clickable="true"',b'clickable="false"')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'</node>',b'')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'Android.',b'AndroidExperimental.')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'</hierarchy>',b'<node package="android"/></hierarchy>')))
++        self.assertIsNone(host.safe_dialog(raw.replace(b'</node>',b'<node package="android" resource-id="android:id/alertTitle" text="Other"/></node>')))
++
++    def test_focus_wakes_and_relaunches_termux_without_entering_text(self):
++        terminal=b"mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
++        launches=0
++        awake=False
++        def shell(*args,**kwargs):
++            nonlocal launches,awake
++            if args==("input","keyevent","KEYCODE_WAKEUP"):awake=True
++            if args==("am","start","-W","-n",host.ACT):launches+=1
++            current=terminal if awake and launches>=2 else b"mCurrentFocus=Window{ab12 u0 NotificationShade}"
++            return subprocess.CompletedProcess([],0,current)
++        device=object.__new__(host.Emulator)
++        device.shell=mock.Mock(side_effect=shell)
++        with mock.patch.object(host.time,"sleep"):
++            self.assertEqual(device.foreground(),("de62e","com.termux/.app.TermuxActivity"))
++        calls=[c.args for c in device.shell.call_args_list]
++        self.assertEqual(calls.count(("am","start","-W","-n",host.ACT)),2)
++        self.assertEqual(calls.count(("wm","dismiss-keyguard")),2)
++        self.assertFalse(any(c[:2] in (("input","tap"),("input","text")) for c in calls))
++
++    def test_focus_taps_only_a_verified_unchanged_system_notice(self):
++        reply=mock.Mock(stdout=self.notice,returncode=0)
++        target="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
++        blocked="mCurrentFocus=Window{123 u0 DeprecatedTargetSdkVersionDialog}"
++        for after, tap in ((blocked,True),(target,False)):
++            device=mock.Mock()
++            device.window_dump.side_effect=[blocked,after,target]
++            device.shell.return_value=reply
++            with self.subTest(tap=tap),mock.patch.object(host.time,"sleep"):
++                self.assertEqual(host.Emulator.foreground(device),("de62e","com.termux/.app.TermuxActivity"))
++                calls=[c.args for c in device.shell.call_args_list]
++                self.assertEqual(("input","tap","5","6") in calls,tap)
++
++    def test_app_phase_rechecks_same_focused_window_before_both_input_events(self):
++        terminal="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
++        different=terminal.replace("de62e","fe62e")
++        for before,after,text_sent,enter_sent in ((terminal,terminal,True,True),
++                                                  (different,terminal,False,False),
++                                                  (terminal,different,True,False)):
++            device=mock.Mock()
++            device.foreground.return_value=("de62e","com.termux/.app.TermuxActivity")
++            device.window_dump.side_effect=[before,after]
++            with self.subTest(before=before,after=after):
++                if enter_sent:host.Emulator.send_phase_input(device,"app-pre")
++                else:
++                    with self.assertRaisesRegex(RuntimeError,"focus_changed_before"):
++                        host.Emulator.send_phase_input(device,"app-pre")
++                calls=[c.args for c in device.shell.call_args_list]
++                self.assertEqual(("input","text","sh%s"+host.D+"/start-app-pre") in calls,text_sent)
++                self.assertEqual(("input","keyevent","66") in calls,enter_sent)
++        device=mock.Mock()
++        with self.assertRaisesRegex(RuntimeError,"unregistered_app_phase"):
++            host.Emulator.send_phase_input(device,"runas-pre")
++        device.foreground.assert_not_called()
++
++    def test_arm_alternate_requires_same_attempt_primary_cancelled_before_assignment(self):
++        archived=host.KIT/"evidence/v313-ci/arm-queue.json"
++        original=json.loads(archived.read_bytes())
++        primary=original["jobs"][0]
++        run=47084743423
++        head="73d39db7811282cae688214458c11e1c5cc3dd51"
++        self.assertTrue(arm_boot.unassigned_primary(original,run,1,head))
++        for change in ({"steps":[{"name":"Set up job"}]},{"runner_id":1},{"runner_name":"assigned"},
++                       {"head_sha":"b"*40},{"run_id":24},{"labels":["macos-15"]},{"conclusion":"failure"},
++                       {"status":"queued"},{"runner_id":False},{"steps":None},{"run_attempt":99}):
++            with self.subTest(change=change):
++                self.assertFalse(arm_boot.unassigned_primary({"jobs":[dict(primary,**change)]},run,1,head))
++        self.assertFalse(arm_boot.unassigned_primary({"jobs":[primary,primary]},run,1,head))
+     def identity(self):return dict(emulator=True,abi="x86_64",uname="x86_64",api="35",domain="untrusted_app_25")
+     def record(self):
+         return dict(phase="app-pre",session="a"*32,identity=self.identity(),passed=True,
+--- a/ci/test_workflows.py
++++ b/ci/test_workflows.py
+@@ -30,7 +30,9 @@
+         self.assertEqual(JOBS["linux"]["if"], PUBLIC)
+         for name in ("legacy-in-place", "android-lab"):
+             self.assertIn(PUBLIC, JOBS[name]["if"])
+-        self.assertEqual(LANE["jobs"]["collect"]["if"], PUBLIC)
++        guard=LANE["jobs"]["collect"]["if"]
++        self.assertTrue(guard.startswith(PUBLIC+" && "))
++        self.assertIn("inputs.arm_runner == 'macos-26' || inputs.arm_runner == 'macos-15'",guard)
+ 
+     def test_arm_collects_independent_of_x86_result(self):
+         for name, abi, api in (("x86", "x86_64", "35"), ("arm64", "arm64-v8a", "37")):
+@@ -38,7 +40,21 @@
+             self.assertEqual(JOBS[name]["if"],PUBLIC)
+             self.assertEqual(JOBS[name]["uses"], "./.github/workflows/android-lane.yml")
+             self.assertEqual(JOBS[name]["with"], dict(abi=abi, api=api))
+-        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","legacy-in-place"})
++        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","arm-capacity","arm64-fallback","legacy-in-place"})
++        capacity=JOBS["arm-capacity"]
++        self.assertEqual(capacity["needs"],"arm64")
++        self.assertIn("!cancelled()",capacity["if"])
++        self.assertEqual(capacity["permissions"],{"contents":"read","actions":"read"})
++        check=next(step for step in capacity["steps"] if step.get("id")=="decision")
++        self.assertIn("$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs",check["run"])
++        self.assertIn("ci/arm_boot.py retry-decision",check["run"])
++        self.assertEqual(LANE["on"]["workflow_call"]["inputs"]["arm_runner"]["default"],"macos-26")
++        backup=JOBS["arm64-fallback"]
++        self.assertEqual(backup["needs"],"arm-capacity")
++        self.assertIn("!cancelled()",backup["if"])
++        self.assertIn("needs.arm-capacity.outputs.retry == 'true'",backup["if"])
++        self.assertEqual(backup["uses"],JOBS["arm64"]["uses"])
++        self.assertEqual(backup["with"],dict(JOBS["arm64"]["with"],arm_runner="macos-15"))
+ 
+     def test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact(self):
+         collector, verifier = (LANE["jobs"][key] for key in ("collect", "verify"))
+@@ -85,7 +101,8 @@
+     def verdict(self, changes):
+         step = JOBS["android-lab"]["steps"][0]
+         env = dict(PATH=os.defpath, GITHUB_SHA="a"*40, LINUX="success", X86="success", ARM="success",
+-                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
++                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64,
++                   ARM_FALLBACK="skipped",ARM_FALLBACK_VERDICT="",ARM_FALLBACK_SHA="",ARM_RETRY_ELIGIBLE="")
+         env.update(changes)
+         with tempfile.TemporaryDirectory() as tmp:
+             summary = Path(tmp) / "summary"
+@@ -99,6 +116,12 @@
+ 
+     def test_legacy_failure_has_an_independent_verdict(self):
+         self.assertEqual(self.verdict({}), 0)
++        fallback=dict(ARM="cancelled",ARM_VERDICT="",ARM_SHA="",ARM_FALLBACK="success",
++                      ARM_FALLBACK_VERDICT="pass",ARM_FALLBACK_SHA="4"*64,ARM_RETRY_ELIGIBLE="true")
++        self.assertEqual(self.verdict(fallback),0)
++        for change in (dict(ARM_FALLBACK_SHA=""),dict(ARM_RETRY_ELIGIBLE="false"),dict(X86_VERDICT="fail"),
++                       dict(ARM_FALLBACK_VERDICT="fail"),dict(ARM_FALLBACK="failure")):
++            self.assertNotEqual(self.verdict(dict(fallback,**change)),0)
+ 
+     def test_missing_native_result_or_digest_holds_lab(self):
+         for change in (dict(LINUX="failure"), dict(X86="failure", ARM="skipped"), dict(ARM="failure"),
+--- a/revision_release.py
++++ b/revision_release.py
+@@ -21,7 +21,7 @@
+ 
+ SCHEMA="freedom-create-only-evidence-3"
+ EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
+-          "harness":29,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
++          "harness":33,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
+ PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
+         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
+         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
+@@ -29,7 +29,8 @@
+         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
+         ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
+         "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json",
+-        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json","ci/arm_boot.py")
++        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json","ci/arm_boot.py",
++        "evidence/v313-ci/arm-queue.json")
+ def proof_hash():
+     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
+ def header(kind,commit):

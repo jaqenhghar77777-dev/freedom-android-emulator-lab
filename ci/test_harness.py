@@ -130,11 +130,92 @@ class Harness(unittest.TestCase):
         self.assertTrue(host.focus("mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"))
         self.assertFalse(host.focus("mFocusedApp=ActivityRecord{u0 com.termux/.app.TermuxActivity}"))
         self.assertFalse(host.focus("mCurrentFocus=Window{de62e u0 com.android.settings/.MainActivity}"))
+        duplicate="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
+        self.assertFalse(host.focus(duplicate+"\n"+duplicate))
+    notice=b'''<?xml version="1.0"?><hierarchy><node package="android">
+        <node package="android" resource-id="android:id/alertTitle" text="Termux"/>
+        <node package="android" resource-id="android:id/message" text="NOTICE_TEXT"/>
+        <node package="android" resource-id="android:id/button1" text="OK" bounds="[1,2][9,10]" enabled="true" clickable="true"/>
+        </node></hierarchy>'''.replace(b"NOTICE_TEXT",getattr(host,"SDK_NOTICE","fixture").encode())
     def test_dismiss_only_recognized_legacy_notice(self):
-        raw=b'<?xml version="1.0"?><hierarchy><node text="This app was built for an older version of Android."/><node package="android" resource-id="android:id/button1" text="OK" bounds="[1,2][9,10]"/></hierarchy>'
+        raw=self.notice
         self.assertEqual(host.safe_dialog(raw),("5","6"))
         self.assertIsNone(host.safe_dialog(raw.replace(b"older version",b"new version")))
         self.assertIsNone(host.safe_dialog(raw.replace(b'package="android"',b'package="other"')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'Termux',b'Settings')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'clickable="true"',b'clickable="false"')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'</node>',b'')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'Android.',b'AndroidExperimental.')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'</hierarchy>',b'<node package="android"/></hierarchy>')))
+        self.assertIsNone(host.safe_dialog(raw.replace(b'</node>',b'<node package="android" resource-id="android:id/alertTitle" text="Other"/></node>')))
+
+    def test_focus_wakes_and_relaunches_termux_without_entering_text(self):
+        terminal=b"mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
+        launches=0
+        awake=False
+        def shell(*args,**kwargs):
+            nonlocal launches,awake
+            if args==("input","keyevent","KEYCODE_WAKEUP"):awake=True
+            if args==("am","start","-W","-n",host.ACT):launches+=1
+            current=terminal if awake and launches>=2 else b"mCurrentFocus=Window{ab12 u0 NotificationShade}"
+            return subprocess.CompletedProcess([],0,current)
+        device=object.__new__(host.Emulator)
+        device.shell=mock.Mock(side_effect=shell)
+        with mock.patch.object(host.time,"sleep"):
+            self.assertEqual(device.foreground(),("de62e","com.termux/.app.TermuxActivity"))
+        calls=[c.args for c in device.shell.call_args_list]
+        self.assertEqual(calls.count(("am","start","-W","-n",host.ACT)),2)
+        self.assertEqual(calls.count(("wm","dismiss-keyguard")),2)
+        self.assertFalse(any(c[:2] in (("input","tap"),("input","text")) for c in calls))
+
+    def test_focus_taps_only_a_verified_unchanged_system_notice(self):
+        reply=mock.Mock(stdout=self.notice,returncode=0)
+        target="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
+        blocked="mCurrentFocus=Window{123 u0 DeprecatedTargetSdkVersionDialog}"
+        for after, tap in ((blocked,True),(target,False)):
+            device=mock.Mock()
+            device.window_dump.side_effect=[blocked,after,target]
+            device.shell.return_value=reply
+            with self.subTest(tap=tap),mock.patch.object(host.time,"sleep"):
+                self.assertEqual(host.Emulator.foreground(device),("de62e","com.termux/.app.TermuxActivity"))
+                calls=[c.args for c in device.shell.call_args_list]
+                self.assertEqual(("input","tap","5","6") in calls,tap)
+
+    def test_app_phase_rechecks_same_focused_window_before_both_input_events(self):
+        terminal="mCurrentFocus=Window{de62e u0 com.termux/.app.TermuxActivity}"
+        different=terminal.replace("de62e","fe62e")
+        for before,after,text_sent,enter_sent in ((terminal,terminal,True,True),
+                                                  (different,terminal,False,False),
+                                                  (terminal,different,True,False)):
+            device=mock.Mock()
+            device.foreground.return_value=("de62e","com.termux/.app.TermuxActivity")
+            device.window_dump.side_effect=[before,after]
+            with self.subTest(before=before,after=after):
+                if enter_sent:host.Emulator.send_phase_input(device,"app-pre")
+                else:
+                    with self.assertRaisesRegex(RuntimeError,"focus_changed_before"):
+                        host.Emulator.send_phase_input(device,"app-pre")
+                calls=[c.args for c in device.shell.call_args_list]
+                self.assertEqual(("input","text","sh%s"+host.D+"/start-app-pre") in calls,text_sent)
+                self.assertEqual(("input","keyevent","66") in calls,enter_sent)
+        device=mock.Mock()
+        with self.assertRaisesRegex(RuntimeError,"unregistered_app_phase"):
+            host.Emulator.send_phase_input(device,"runas-pre")
+        device.foreground.assert_not_called()
+
+    def test_arm_alternate_requires_same_attempt_primary_cancelled_before_assignment(self):
+        archived=host.KIT/"evidence/v313-ci/arm-queue.json"
+        original=json.loads(archived.read_bytes())
+        primary=original["jobs"][0]
+        run=47084743423
+        head="73d39db7811282cae688214458c11e1c5cc3dd51"
+        self.assertTrue(arm_boot.unassigned_primary(original,run,1,head))
+        for change in ({"steps":[{"name":"Set up job"}]},{"runner_id":1},{"runner_name":"assigned"},
+                       {"head_sha":"b"*40},{"run_id":24},{"labels":["macos-15"]},{"conclusion":"failure"},
+                       {"status":"queued"},{"runner_id":False},{"steps":None},{"run_attempt":99}):
+            with self.subTest(change=change):
+                self.assertFalse(arm_boot.unassigned_primary({"jobs":[dict(primary,**change)]},run,1,head))
+        self.assertFalse(arm_boot.unassigned_primary({"jobs":[primary,primary]},run,1,head))
     def identity(self):return dict(emulator=True,abi="x86_64",uname="x86_64",api="35",domain="untrusted_app_25")
     def record(self):
         return dict(phase="app-pre",session="a"*32,identity=self.identity(),passed=True,

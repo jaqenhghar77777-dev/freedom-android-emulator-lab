@@ -1,28 +1,30 @@
-# FREEDOM Native v3.1.3
+# FREEDOM Native v3.1.4
 
-This release changes ARM64 lab provisioning and boot diagnosis. The phone worker, Bridge, lab phase verifier and production installation gates retain their prior behavior.
+This release addresses first-boot Termux focus and ARM runner availability in the disposable lab. The phone worker and production commissioning rules retain their prior behavior.
 
 ## Publish the disposable lab run
 
-Save `FREEDOM_Native_v3_1_3.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
+Save `FREEDOM_Native_v3_1_4.zip` to Downloads. From the existing lab-authenticated Termux session run this once and return the Actions URL.
 
 ```sh
-python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_3.zip publish
+python -I -S -B ~/storage/downloads/FREEDOM_Native_v3_1_4.zip publish
 ```
 
-The publisher verifies the archive, pins the v3.1.2 parent, checks the entire uploaded tree and creates `freedom-revisions-v313` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
+The publisher verifies the archive, pins the v3.1.3 parent, checks the entire uploaded tree and creates `freedom-revisions-v314` in the public disposable lab. An identical retry checks the same branch for a run. Termux can close after the run URL appears. The host executes only these publishing steps. All Android tests run on disposable GitHub runners.
 
-Linux, x86-64 API 35 and ARM64 API 37 start independently. An x86 failure leaves ARM evidence collection available. The ARM job still requires a supported host and stable image and may report an infrastructure hold. The **android-lab** job requires both independent verifiers and Linux to pass, and records the three raw dossier digests. The legacy in-place verdict has its own job. Keep both Android artifacts even when the run is red.
+Linux, x86-64 API 35 and the primary ARM64 API 37 lane start independently. The **android-lab** job requires Linux, x86 and one independently verified ARM64 dossier from this commit. Read that summary and the lane artifacts even if the overall run is red. The legacy in-place verdict has its own job.
 
-## ARM64 boot
+## Findings from run 47084743423
 
-Run 47053791565 passed the original Linux and x86 lab verifiers. The x86 emulator demonstrated both application domains, one approval per synthetic exercise, 405/405 cases, checker tracing, physical emulator reboot and sealed report recovery. The legacy alias fixture was denied. The ARM job selected the stable 37.0 Google APIs ARM64 image and exercised ADB, but Android never reported a completed boot. No ARM guest qualification code ran. The emulator reported that HVF was unavailable. GitHub documents the lack of nested virtualization on its Apple Silicon runners. [Original run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47053791565) · [GitHub runner limits](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
+The x86 collector ran and reached the real emulator reboot. A missing first-boot Termux focus stopped the app-pre phase before phase input. Both run-as phases and app-post returned records. The run-as post-boot checker and revision recovery passed. The independent verifier correctly rejected the missing app-pre phase. The active blocking window was absent from the historical record. The earlier v3.1.2 x86 lab PASS remains evidence for that release. [GitHub run](https://github.com/jaqenhghar77777-dev/freedom-android-emulator-lab/actions/runs/47084743423)
 
-The previous action based its timeout on a retry count with a delay between calls. ADB calls themselves extended the 20-minute setting to nearly 47 minutes. The new launcher owns one fixed local emulator and an isolated fresh AVD directory. It uses HVF only when the official emulator’s probe confirms it. The software experiment keeps the stable ARM64 API 37 image and changes the rendering configuration to a 480 × 800 display using SwiftShader with Vulkan disabled. This is a targeted attempt to reduce boot overhead and eliminate one graphics dependency. The prior logs do not identify the first guest component that stalled. [Android emulator troubleshooting](https://developer.android.com/studio/run/emulator-troubleshooting)
+GitHub’s attempt-specific job response recorded ARM collect as cancelled after about 15 minutes with runner ID 0, an empty runner name, and zero job steps. The logs endpoint returned BlobNotFound and no boot artifact existed. This establishes cancellation before runner assignment. GitHub's response does not identify the reason for cancellation. The v3.1.3 launcher received no execution on that run.
 
-A 900-second monotonic budget covers the boot polling, including ADB command time. A responsive transport alone is insufficient. The guest must report `sys.boot_completed=1`, have package and window services, and return the expected API, ABI, emulator indicator, non-root shell UID and positive SELinux reading. Only then does the existing two-domain harness begin. The launcher captures boot transitions and a bounded filtered kernel excerpt. The separate `arm-boot-diagnostics-*` artifact can be available even when the guest verifier skips. It carries no qualification verdict. A successful native ARM64 dossier still requires the same independently verified native evidence as before.
+## Reliability changes
 
-If the bounded software boot fails, use its first missing milestone and kernel excerpt to distinguish a kernel failure from an Android framework stall. A genuine ARM64 guest boot is a prerequisite. GitHub’s lack of ARM hardware acceleration and the lack of suitable local lab hardware remain material constraints. The tests on the local Linux host simulate the boot boundary.
+The UI harness wakes the disposable emulator, asks Android to dismiss its keyguard, and attempts to open Termux twice within a 45-second wall-clock budget. It records launch status and bounded window labels when focus fails. It can dismiss only Android’s recognized deprecated-SDK dialog for Termux. It checks the exact system window and validates the dialog title, message and single clickable OK button in one hierarchy, then rechecks that window before tapping. Unrecognized dialogs remain blocked. Phase text and Enter each require the same unambiguous user-zero Termux window. The harness never retries a phase after typing or sending Enter. [Android SDK dialog source](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/wm/DeprecatedTargetSdkVersionDialog.java)
+
+If the required primary `macos-26` ARM job fails to produce a successful result, a separate read-only job checks this attempt’s GitHub metadata. Only a matching cancelled-before-assignment record triggers one fallback on standard `macos-15`. An assigned runner, a failed boot, missing metadata or cancellation of the workflow does not trigger it. Either ARM runner must cold-boot the same official API 37 ARM64 image and pass the same artifact-bound verifier. The 15-minute wall-clock boot deadline and separate startup diagnostics from v3.1.3 apply to both lanes. GitHub’s hosted ARM Macs lack nested virtualization, independent of which label is assigned. [Runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#limitations-for-arm64-macos-runners)
 
 ## Enforcement and commissioning
 
@@ -36,14 +38,14 @@ The lab verifier marks every report with its restricted scope. The phone install
 
 | Check | Result |
 | --- | --- |
-| Historical Linux v3.1.2 CI | 280/280, two live checker observations and a valid Linux dossier |
-| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both domains. Legacy link fixture denied. ARM boot timed out before guest tests. |
-| Current unprivileged Linux | 287/287 release tests, six functional checks and six workflow tests. Both live checker invocations blocked by the local ptrace policy. |
-| Current synthetic repair | One PTY approval. Bounded local search through the fixture transport. The committed source passed 5/5 examples and 405/405 inputs. Verifier confirmed the inode identity and byte-identical sealed delivery. |
-| Current Android lab | x86 and ARM64 tests, traces, post-reboot recovery, and lab verdict await the new CI run. |
-| Phone and live provider | Physical commissioning remains on hold. New live free-model proposal and scheduled phone delivery remain unverified. |
+| Historical Linux v3.1.3 CI | 287/287, two live checker observations and a valid Linux dossier |
+| Historical Android v3.1.3 CI | x86 app-pre focus refusal, verified reboot and run-as recovery. ARM cancelled before assignment. |
+| Historical Android v3.1.2 CI | Independent x86 lab PASS. 405/405 in both Termux domains. |
+| Current unprivileged Linux | 291/291 release tests, six functional checks and six workflow tests. The host’s ptrace policy blocked live checker tracing. |
+| Current synthetic repair | Single terminal approval, 5/5 supplied and 405/405 exhaustive cases. The offline model fixture and sealed report verify against the pinned runtime. |
+| Current Android and production | New x86 focus and the ARM launcher remain pending CI. Samsung commissioning stays on HOLD. Live free-provider and scheduled phone delivery remain unverified. |
 
-`evidence/v312-ci/` contains the original x86 and Linux dossiers and the ARM boot excerpt. `evidence/v313-*` contains the release status, change hashes and actual host test output. `evidence/revision/` contains the retained synthetic demo grant, receipt, source and seal for the unchanged runtime. `SHA256SUMS` covers the shipped files.
+`evidence/v313-ci/` contains original x86 and Linux dossiers and the ARM runner assignment record. `evidence/v314-*` contains the status, host test output and file hashes. `evidence/revision/` contains the synthetic demo grant, receipt, source and seal. `SHA256SUMS` covers the shipped files.
 
 ## Reproduce on disposable Linux
 

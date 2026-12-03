@@ -1,0 +1,92 @@
+{
+  "changes": {
+    "gui": "Two bounded launches, wake and keyguard dismissal, exact system Termux warning, same window before text/Enter, and bounded focus labels.",
+    "retry": "One standard macos-15 alternate after confirmed unassigned macos-26 cancellation. Input read from this attempt only.",
+    "safety": "Original native verifier still checks all device evidence. No lab report can commission a phone."
+  },
+  "date_Asia_Jakarta": "2026-12-03",
+  "gates": {
+    "arm64_new": "PENDING CI",
+    "free_provider": "UNVERIFIED",
+    "physical_phone": "HOLD",
+    "x86_new": "PENDING CI"
+  },
+  "local": {
+    "functional_checks": 6,
+    "linux": {
+      "complete_linux_gate": false,
+      "pending_or_failed": [
+        "ci/observe.py",
+        "ci/observe.py diagnose"
+      ],
+      "unit_tests_passed": 291,
+      "unit_tests_required": 291
+    },
+    "proof": "1b263c6aa8b36ec7e347ad4957bb5fe51437baadea81d49226bafc93209880d7",
+    "raw_artifacts_tested_with_prior_release": true,
+    "runtime": "1343d6f9820f64a5106d14e7c46204df9d3888d14dcbcb3d13f6e432cd63a7c5",
+    "unchanged": {
+      "checker.py": "31e10254177aeea9dda7de6429907c8e9367164a0ebc8251ee48ea0e0545c11a",
+      "ci/bridge_v10_reference.py": "73f0b8a71232edcdaefdf145e3d4c79c240e7f68c3facad50689afb07081d681",
+      "ci/commission.sh": "6c7ade03ecf39f6dd67428b1c666f931dedf06b6aa4b4f68d8bbc1dd2a8172d7",
+      "ci/native_phase.py": "975b127326fd3535f155323de1ef38619987d44664c7c472879ba29d3bdc7f1e",
+      "ci/stage_a.sh": "d659de9157c5577e57be130440594aa0b1b26b5a3157a92bb56512922dbfde06",
+      "ci/stage_b.sh": "81d63de0f70ff251b7323248faf68b622270e183a11bbae139f4f80839c00290",
+      "custody.py": "40ca4c67df0b0c47d2a0ffb6dd735499a49f92973fb3dd6dac840fb1eb9c09eb",
+      "install.py": "99a7a46fe2ea0fb82ca7ac9a15a786786b1851017b4464993e83d8e6c9fb4c0b",
+      "phone.py": "1ff488a21a06b21c01460533ba4853cc77eecd10d17c2ee19360cd4d6c7a6e7a",
+      "revision-job.sh": "13d310329f087f00162e46731431b4f23792b6d24b765ecabd6d9650aeb8b66a",
+      "revision.py": "eaf5f09d09b17a9d75ffca544005dce8ea9db3e333b77ae02be7377008484c36",
+      "scheduled.sh": "df98b61a1b3cb0e569b3bc7e79be082cb2edcf503709f8f021356794bf9de076",
+      "worker.py": "a22957898874729358ca803dbb39f697a76ede0301a91f55139267c128b86ac7"
+    },
+    "workflow_tests": 6
+  },
+  "previous_ci": {
+    "android": {
+      "app_pre": "Termux terminal did not obtain focus; no input sent",
+      "earlier_confirmed_x86": {
+        "both_domains_exhaustive_cases": 405,
+        "run": 47053791565,
+        "scope": "disposable-lab"
+      },
+      "id": 15709130964,
+      "job": 144177665449,
+      "phases": [
+        "app-post",
+        "runas-pre",
+        "runas-post"
+      ],
+      "raw_sha256": "6fc4267d3252b44294aaae664fda4408849f58487fef7124144c863948861279",
+      "verifier": "incomplete_android_phases",
+      "verifier_job": 144180421104,
+      "zip_sha256": "e6f8fc5830b8d5351523f6780671824e6615e767120bf6d6cba98c25d93c2752"
+    },
+    "arm": {
+      "attempt": 1,
+      "cancelled_before_assignment": true,
+      "cause": "No runner assigned; cancellation initiator unavailable",
+      "job": 144177665272,
+      "launcher_ran": false,
+      "log": "HTTP 404 BlobNotFound",
+      "record": "evidence/v313-ci/arm-queue.json"
+    },
+    "full_tree_blobs": 148,
+    "head": "73d39db7811282cae688214458c11e1c5cc3dd51",
+    "linux": {
+      "id": 15708596056,
+      "job": 144177664769,
+      "live_observations": 2,
+      "raw_sha256": "568443b84184ee4652d5d5059c6f6494e8a6415d3965b37829825bcb0b01a358",
+      "tests": 287,
+      "verdict": "PASS",
+      "zip_sha256": "e7e23c0d48054f12fcaea05ea71c937a9ec8825110af2aa9d7523f65983a263e"
+    },
+    "original_archive_blobs": 144,
+    "parent_archive_sha256": "93249f6d2cef396e026012409120f4fcc3aae7f923a744d9f5c2405ea0cc79aa",
+    "run": 47084743423,
+    "tree": "f174995c383b8b57b2051bc69b03793723f2a94f",
+    "validation": "Artifact ZIP pins from GitHub API, inner raw SHA-256 from separate job logs, original verifier run locally."
+  },
+  "release": "3.1.4"
+}

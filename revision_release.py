@@ -21,7 +21,7 @@ import worker as w
 
 SCHEMA="freedom-create-only-evidence-3"
 EXPECTED={"worker":91,"regressions":27,"revision":45,"positive-alias":2,
-          "harness":29,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
+          "harness":33,"publisher":10,"legacy-commission":13,"trace-parser":6,"dossier":44,"collection":20}
 PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.sh","ci/stage_b.sh","ci/commission.sh",
         "ci/native_phase.py","ci/observe.py","ci/suite_run.py","ci/test_revision_alias_host.py","ci/test_revision.py",
         "ci/revision_lab.py","ci/reboot_probe.py","test_finish.py","test_native.py","ci/bridge_v10_reference.py",
@@ -29,7 +29,8 @@ PROOFS=("revision_release.py","commission.py","ci/android_host.py","ci/stage_a.s
         "evidence/run-46234762243.json","__main__.py","install.py","scheduled.sh","lab.py","ci/check_linux.py","ci/verify_revision_evidence.py","prove_proposal.py","ci/test_trace.py","ci/test_revision_release.py",".github/workflows/finish.yml",
         ".github/workflows/android-lane.yml","ci/pack.py","ci/test_workflows.py","ci/test_collection.py",
         "evidence/v31-historical-linux-traces.json","evidence/v31-ci/revision-linux.json","evidence/v31-ci/revision-android.json",
-        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json","ci/arm_boot.py")
+        "evidence/v311-ci/revision-android.json","evidence/v311-ci/revision-linux.json","ci/arm_boot.py",
+        "evidence/v313-ci/arm-queue.json")
 def proof_hash():
     return fs.sha(fs.wire({name:fs.sha((KIT/name).read_bytes()) for name in PROOFS}))
 def header(kind,commit):

@@ -30,7 +30,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual(JOBS["linux"]["if"], PUBLIC)
         for name in ("legacy-in-place", "android-lab"):
             self.assertIn(PUBLIC, JOBS[name]["if"])
-        self.assertEqual(LANE["jobs"]["collect"]["if"], PUBLIC)
+        guard=LANE["jobs"]["collect"]["if"]
+        self.assertTrue(guard.startswith(PUBLIC+" && "))
+        self.assertIn("inputs.arm_runner == 'macos-26' || inputs.arm_runner == 'macos-15'",guard)
 
     def test_arm_collects_independent_of_x86_result(self):
         for name, abi, api in (("x86", "x86_64", "35"), ("arm64", "arm64-v8a", "37")):
@@ -38,7 +40,21 @@ class Workflow(unittest.TestCase):
             self.assertEqual(JOBS[name]["if"],PUBLIC)
             self.assertEqual(JOBS[name]["uses"], "./.github/workflows/android-lane.yml")
             self.assertEqual(JOBS[name]["with"], dict(abi=abi, api=api))
-        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","legacy-in-place"})
+        self.assertEqual(set(JOBS["android-lab"]["needs"]),{"x86","linux","arm64","arm-capacity","arm64-fallback","legacy-in-place"})
+        capacity=JOBS["arm-capacity"]
+        self.assertEqual(capacity["needs"],"arm64")
+        self.assertIn("!cancelled()",capacity["if"])
+        self.assertEqual(capacity["permissions"],{"contents":"read","actions":"read"})
+        check=next(step for step in capacity["steps"] if step.get("id")=="decision")
+        self.assertIn("$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs",check["run"])
+        self.assertIn("ci/arm_boot.py retry-decision",check["run"])
+        self.assertEqual(LANE["on"]["workflow_call"]["inputs"]["arm_runner"]["default"],"macos-26")
+        backup=JOBS["arm64-fallback"]
+        self.assertEqual(backup["needs"],"arm-capacity")
+        self.assertIn("!cancelled()",backup["if"])
+        self.assertIn("needs.arm-capacity.outputs.retry == 'true'",backup["if"])
+        self.assertEqual(backup["uses"],JOBS["arm64"]["uses"])
+        self.assertEqual(backup["with"],dict(JOBS["arm64"]["with"],arm_runner="macos-15"))
 
     def test_collectors_preserve_raw_bytes_and_verifier_binds_exact_artifact(self):
         collector, verifier = (LANE["jobs"][key] for key in ("collect", "verify"))
@@ -85,7 +101,8 @@ class Workflow(unittest.TestCase):
     def verdict(self, changes):
         step = JOBS["android-lab"]["steps"][0]
         env = dict(PATH=os.defpath, GITHUB_SHA="a"*40, LINUX="success", X86="success", ARM="success",
-                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64)
+                   X86_VERDICT="pass", ARM_VERDICT="pass", LEGACY="failure", LINUX_SHA="1"*64, X86_SHA="2"*64, ARM_SHA="3"*64,
+                   ARM_FALLBACK="skipped",ARM_FALLBACK_VERDICT="",ARM_FALLBACK_SHA="",ARM_RETRY_ELIGIBLE="")
         env.update(changes)
         with tempfile.TemporaryDirectory() as tmp:
             summary = Path(tmp) / "summary"
@@ -99,6 +116,12 @@ class Workflow(unittest.TestCase):
 
     def test_legacy_failure_has_an_independent_verdict(self):
         self.assertEqual(self.verdict({}), 0)
+        fallback=dict(ARM="cancelled",ARM_VERDICT="",ARM_SHA="",ARM_FALLBACK="success",
+                      ARM_FALLBACK_VERDICT="pass",ARM_FALLBACK_SHA="4"*64,ARM_RETRY_ELIGIBLE="true")
+        self.assertEqual(self.verdict(fallback),0)
+        for change in (dict(ARM_FALLBACK_SHA=""),dict(ARM_RETRY_ELIGIBLE="false"),dict(X86_VERDICT="fail"),
+                       dict(ARM_FALLBACK_VERDICT="fail"),dict(ARM_FALLBACK="failure")):
+            self.assertNotEqual(self.verdict(dict(fallback,**change)),0)
 
     def test_missing_native_result_or_digest_holds_lab(self):
         for change in (dict(LINUX="failure"), dict(X86="failure", ARM="skipped"), dict(ARM="failure"),

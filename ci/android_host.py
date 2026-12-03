@@ -38,23 +38,49 @@ def serial_from(raw):
             "exactly_one_local_emulator_required")
     return rows[0][0]
 
+def focused_window(raw):
+    rows = re.findall(r"^\s*mCurrentFocus=([^\r\n]+)", raw, re.M)
+    if len(rows) != 1:
+        return None
+    match = re.fullmatch(r"Window\{([0-9a-f]+) u0 ([^{}]+)\}", rows[0].strip())
+    return match.groups() if match else None
+
+def terminal_window(raw):
+    window = focused_window(raw)
+    if window and window[1] in ("com.termux/.app.TermuxActivity","com.termux/com.termux.app.TermuxActivity"):
+        return window
+    return None
+
 def focus(raw):
-    return any(re.search(r"mCurrentFocus=Window\{[^}]*\bu0 com\.termux/(?:com\.termux)?\.app\.TermuxActivity\}",l)
-               for l in raw.splitlines())
+    return terminal_window(raw) is not None
+
+SDK_NOTICE = ("This app was built for an older version of Android. It might not work properly and "
+              "doesn't include the latest security and privacy protections. Check for an update, "
+              "or contact the app's developer.")
 
 def safe_dialog(raw):
-    # On a fresh image an old-target-SDK notice may precede the first terminal.
+    # Only the system's Termux SDK notice may receive an automated tap.
+    if len(raw)>131072:return None
     start=raw.find(b"<?xml");end=raw.find(b"</hierarchy>")
-    if start<0 or end<start:return None
-    nodes=[n.attrib for n in ET.fromstring(raw[start:end+12]).iter("node")]
-    if not any("older version of Android" in n.get("text","") for n in nodes):return None
-    for n in nodes:
-        if n.get("package")=="android" and n.get("resource-id")=="android:id/button1" and n.get("text","").upper()=="OK":
-            match=re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
-            if match:
-                x,y,x2,y2=map(int,match.groups())
-                if 0<=x<x2<=5000 and 0<=y<y2<=5000:return (str((x+x2)//2),str((y+y2)//2))
-    return None
+    if start<0 or end<0:return None
+    try:
+        tree=ET.fromstring(raw[start:end+12])
+    except ET.ParseError:
+        return None
+    if tree.tag!="hierarchy" or len(tree)!=1 or tree[0].get("package")!="android":return None
+    controls={}
+    for field in ("alertTitle","message","button1"):
+        matches=[node for node in tree[0].iter("node") if node.get("resource-id")=="android:id/"+field]
+        if len(matches)!=1 or matches[0].get("package")!="android":return None
+        controls[field]=matches[0]
+    if controls["alertTitle"].get("text")!="Termux":return None
+    if " ".join(controls["message"].get("text","").split())!=SDK_NOTICE:return None
+    button=controls["button1"]
+    if (button.get("text"),button.get("enabled"),button.get("clickable"))!=("OK","true","true"):return None
+    match=re.fullmatch(r"\[(\d{1,4}),(\d{1,4})\]\[(\d{1,4}),(\d{1,4})\]",button.get("bounds",""))
+    if not match:return None
+    x,y,x2,y2=map(int,match.groups())
+    return (str((x+x2)//2),str((y+y2)//2)) if 0<=x<x2<=5000 and 0<=y<y2<=5000 else None
 
 class RejectedPhase(RuntimeError):
     """A same-session guest record is diagnostic evidence even when it cannot qualify."""
@@ -170,16 +196,54 @@ class Emulator:
                   " >"+D+"/"+name+".console 2>&1\nrc=$?\necho \"$rc\" >"+D+"/"+name+
                   ".exit-tmp\nmv "+D+"/"+name+".exit-tmp "+D+"/"+name+".exit\nexit \"$rc\"\n")
             put("start-"+name,body.encode("ascii"),True)
+    def window_dump(self, timeout=6):
+        return self.shell("dumpsys","window",timeout=timeout).stdout.decode(errors="replace")
+
     def foreground(self):
-        self.shell("am","start","-W","-n",ACT)
-        for attempt in range(12):
-            if focus(self.shell("dumpsys","window").stdout.decode(errors="replace")): return
-            if attempt in (2,7):
-                ui=self.shell("uiautomator","dump","/dev/tty",check=False,timeout=12)
-                xy=safe_dialog(ui.stdout)
-                if xy:self.shell("input","tap",*xy)
-            time.sleep(1)
-        raise RuntimeError("Termux terminal did not obtain focus; no input sent")
+        deadline=time.monotonic()+45
+        observations=[]
+        noticed=0
+
+        def remaining(limit):
+            left=deadline-time.monotonic()
+            if left<=0:raise subprocess.TimeoutExpired("foreground",45)
+            return min(limit,left)
+
+        for _ in range(2):
+            try:
+                self.shell("input","keyevent","KEYCODE_WAKEUP",check=False,timeout=remaining(4))
+                self.shell("wm","dismiss-keyguard",check=False,timeout=remaining(4))
+                launch=self.shell("am","start","-W","-n",ACT,check=False,timeout=remaining(8))
+                observations.append("launch_rc="+str(launch.returncode))
+                for _ in range(12):
+                    raw=self.window_dump(remaining(5))
+                    terminal=terminal_window(raw)
+                    if terminal:return terminal
+                    window=focused_window(raw)
+                    label=re.sub(r"[^A-Za-z0-9._/$ -]","_",window[1])[:130] if window else "no_single_u0_focus"
+                    if label not in observations:
+                        observations.append(label)
+                    if window and window[1]=="DeprecatedTargetSdkVersionDialog" and noticed<2:
+                        noticed+=1
+                        ui=self.shell("uiautomator","dump","/dev/tty",check=False,timeout=remaining(6))
+                        point=safe_dialog(ui.stdout) if ui.returncode==0 else None
+                        if point and focused_window(self.window_dump(remaining(5)))==window:
+                            self.shell("input","tap",*point,timeout=remaining(4))
+                            observations.append("recognized_termux_sdk_notice_dismissed")
+                    time.sleep(remaining(1))
+            except subprocess.TimeoutExpired:
+                observations.append("focus_probe_timeout")
+        raise RuntimeError("Termux terminal did not obtain focus; no phase input sent. "+", ".join(observations)[:420])
+
+    def send_phase_input(self,name):
+        require(name in ("app-pre","app-post"),"unregistered_app_phase")
+        path=D+"/start-"+name
+        window=self.foreground()
+        require(terminal_window(self.window_dump())==window,"focus_changed_before_text")
+        self.shell("input","text","sh%s"+path)
+        require(terminal_window(self.window_dump())==window,"focus_changed_before_enter")
+        self.shell("input","keyevent","66")
+
     def run(self,name,nonce,*,lab_observed=False):
         require(name in PHASES,"unregistered_phase")
         path=D+"/start-"+name
@@ -188,12 +252,9 @@ class Emulator:
             proc=self.shell("run-as",PKG,P+"/bin/sh",path,check=False,timeout=1000 if software_arm else 480)
             if proc.returncode:print("RUNAS EXIT",proc.returncode,proc.stderr.decode(errors="replace")[-400:],flush=True)
         else:
-            self.foreground()
             # The only terminal input is one of two literal, staged paths. Bash reads
             # the file, so the harness does not require executable app-data support.
-            self.shell("input","text","sh%s"+path)
-            require(focus(self.shell("dumpsys","window").stdout.decode(errors="replace")),"focus_changed")
-            self.shell("input","keyevent","66")
+            self.send_phase_input(name)
         terminal_budget=1000 if software_arm else 440
         deadline=time.monotonic()+(terminal_budget if name.startswith("app-") else 8)
         while True:

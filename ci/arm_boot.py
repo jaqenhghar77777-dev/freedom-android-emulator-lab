@@ -21,6 +21,37 @@ class Hold(Exception):
     pass
 
 
+def unassigned_primary(data, run_id, attempt, commit):
+    jobs = data.get("jobs",[]) if isinstance(data,dict) else []
+    if not isinstance(jobs,list):
+        return False
+    candidates = [job for job in jobs if isinstance(job,dict) and job.get("name")=="arm64 / collect"]
+    if len(candidates)!=1:
+        return False
+    job=candidates[0]
+    return (job.get("run_id")==run_id and type(job.get("run_attempt")) is int and job["run_attempt"]==attempt
+            and job.get("head_sha")==commit and job.get("labels")==["macos-26"]
+            and job.get("status")=="completed" and job.get("conclusion")=="cancelled"
+            and type(job.get("runner_id")) is int and job["runner_id"]==0
+            and job.get("runner_name")=="" and job.get("steps")==[])
+
+
+def retry_decision():
+    if os.environ.get("GITHUB_ACTIONS")!="true" or os.environ.get("GITHUB_REPOSITORY")!=REPO:
+        raise Hold("fixed_public_lab_required")
+    data=sys.stdin.buffer.read(524289)
+    if len(data)>524288:
+        raise Hold("oversized_actions_jobs")
+    eligible=unassigned_primary(json.loads(data),int(os.environ["GITHUB_RUN_ID"]),
+                                int(os.environ["GITHUB_RUN_ATTEMPT"]),os.environ["GITHUB_SHA"])
+    print("retry="+str(eligible).lower())
+    if eligible:
+        print("Primary ARM job cancelled with no runner assigned. One alternate standard runner is eligible.",file=sys.stderr)
+    else:
+        print("No qualifying unassigned cancellation. The primary outcome stands.",file=sys.stderr)
+    return 0
+
+
 def capture(argv, env, timeout=12):
     return subprocess.run(argv, env=env, stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, errors="replace", timeout=timeout, check=False)
@@ -215,6 +246,6 @@ def main():
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
+        sys.exit(retry_decision() if sys.argv[1:]==["retry-decision"] else main())
     except (Hold, OSError, KeyError) as exc:
         sys.exit("ARM64 lab held: "+str(exc))

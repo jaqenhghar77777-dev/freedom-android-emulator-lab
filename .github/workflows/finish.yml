@@ -1,7 +1,7 @@
-name: FREEDOM native Android lab 3.1.3
+name: FREEDOM native Android lab 3.1.4
 on:
   push:
-    branches: [freedom-revisions-v313]
+    branches: [freedom-revisions-v314]
 permissions:
   contents: read
 
@@ -47,6 +47,39 @@ jobs:
     with:
       abi: arm64-v8a
       api: '37'
+  arm-capacity:
+    if: ${{ !cancelled() && needs.arm64.result != 'success' && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false }}
+    needs: arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      retry: ${{ steps.decision.outputs.retry }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Classify the primary ARM runner assignment
+        id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
+            python3 -I -S -B ci/arm_boot.py retry-decision >> "$GITHUB_OUTPUT"
+  arm64-fallback:
+    if: ${{ !cancelled() && needs.arm-capacity.outputs.retry == 'true' }}
+    needs: arm-capacity
+    uses: ./.github/workflows/android-lane.yml
+    with:
+      abi: arm64-v8a
+      api: '37'
+      arm_runner: macos-15
   legacy-in-place:
     if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
     needs: [linux, x86]
@@ -59,7 +92,7 @@ jobs:
           LEGACY: ${{ needs.x86.outputs.legacy }}
   android-lab:
     if: always() && github.repository == 'jaqenhghar77777-dev/freedom-android-emulator-lab' && github.event.repository.private == false
-    needs: [linux, x86, arm64, legacy-in-place]
+    needs: [linux, x86, arm64, arm-capacity, arm64-fallback, legacy-in-place]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -70,10 +103,14 @@ jobs:
           X86_VERDICT: ${{ needs.x86.outputs.lab }}
           ARM: ${{ needs.arm64.result }}
           ARM_VERDICT: ${{ needs.arm64.outputs.lab }}
+          ARM_FALLBACK: ${{ needs.arm64-fallback.result }}
+          ARM_FALLBACK_VERDICT: ${{ needs.arm64-fallback.outputs.lab }}
+          ARM_RETRY_ELIGIBLE: ${{ needs.arm-capacity.outputs.retry }}
           LEGACY: ${{ needs.legacy-in-place.result }}
           LINUX_SHA: ${{ needs.linux.outputs.sha256 }}
           X86_SHA: ${{ needs.x86.outputs.sha256 }}
           ARM_SHA: ${{ needs.arm64.outputs.sha256 }}
+          ARM_FALLBACK_SHA: ${{ needs.arm64-fallback.outputs.sha256 }}
         run: |
           {
             echo "### FREEDOM disposable Android lab"
@@ -84,13 +121,17 @@ jobs:
             echo "| Linux | $LINUX | ${LINUX_SHA:-unavailable} |"
             echo "| Android x86-64 API 35, create only | $X86 | ${X86_SHA:-unavailable} |"
             echo "| Android ARM64 API 37, create only | $ARM | ${ARM_SHA:-unavailable} |"
+            echo "| ARM64 alternate runner | $ARM_FALLBACK | ${ARM_FALLBACK_SHA:-unavailable} |"
             echo "| Legacy in-place, x86 | $LEGACY | separate gate |"
             echo
+            echo "ARM alternate eligibility: ${ARM_RETRY_ELIGIBLE:-unavailable}"
             echo 'Physical phone commissioning: HOLD. These artifacts are for disposable lab verification only.'
             echo 'Live provider inference has a separate acceptance gate.'
           } >> "$GITHUB_STEP_SUMMARY"
-          for sha in "$LINUX_SHA" "$X86_SHA" "$ARM_SHA"; do
+          for sha in "$LINUX_SHA" "$X86_SHA"; do
             [[ "$sha" =~ ^[a-f0-9]{64}$ ]] || exit 1
           done
-          [[ "$LINUX" == success && "$X86" == success && "$ARM" == success &&
-             "$X86_VERDICT" == pass && "$ARM_VERDICT" == pass ]]
+          [[ "$LINUX" == success && "$X86" == success && "$X86_VERDICT" == pass ]] || exit 1
+          if [[ "$ARM" == success && "$ARM_VERDICT" == pass && "$ARM_SHA" =~ ^[a-f0-9]{64}$ ]]; then exit 0; fi
+          [[ "$ARM_RETRY_ELIGIBLE" == true && "$ARM_FALLBACK" == success && "$ARM_FALLBACK_VERDICT" == pass &&
+             "$ARM_FALLBACK_SHA" =~ ^[a-f0-9]{64}$ ]]
